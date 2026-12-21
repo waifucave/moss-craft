@@ -24,6 +24,10 @@ member (read from `cargo metadata`), in the editor's `.cargo/config.toml`.
 
 ### craft-libs
 
+`libs/patches/0004-lightcraft-names.patch` (LightCraft only, through its `libsPatches`): the `craft-raw` crate
+and the suite registry rename the product in their shipped strings (the DNG Software tag included), as
+LightCraft's own 0013 does in its tree.
+
 `libs/patches/0001-web-host-theme-message.patch`, in `crates/web-host` (`src/lib.rs`, `src/web.rs`, `README.md`):
 a sixth host message, `theme`, that carries a `craft-design-theme` v1 file (at most 256 KiB) and the appearance
 (`"light"` or `"dark"`), heard as the `<app>:theme` event on the editor's canvas. Why: MOSS gives the editor its own
@@ -127,7 +131,8 @@ it links to no outside chat or site; the credit and licences stay (below).
 ### VectorCraft, PdfCraft and LightCraft (batch 2)
 
 Each takes the shared craft-libs patches its `libsPatches` names (PdfCraft the default three, VectorCraft only
-`0002-theme-name`, LightCraft none: its web shell carries its own `lightcraft:theme` message), builds with the
+`0002-theme-name`, LightCraft only `0004-lightcraft-names`: its web shell carries its own `lightcraft:theme`
+message), builds with the
 built-in craft-fonts faces (`"craftFonts": true`), and follows the host's light and dark at once: bars, panels and
 controls take MOSS's palette, document areas (page, canvas, photo) stay light in dark mode.
 
@@ -158,7 +163,9 @@ About dialog's last two, `0007-names-out.patch` the what's-new sentence, and `00
 its bridge hear the `lightcraft:theme` event, and `0009-theme-on-receipt.patch` paints the theme on receipt
 (the editor otherwise applies its theme only when its kind changes), `0010-no-welcome-in-panel.patch` opens
 the panel ready (no welcome tour or What's New at startup), and `0011-light-surround.patch` rests the light
-appearance on its near-white Paper tokens with the surround pins falling back through the panel surfaces.
+appearance on its near-white Paper tokens with the surround pins falling back through the panel surfaces, and
+`0013-names-out.patch` renames the product in every shipped text file (and drops the locale entries that named
+it): the release build keeps strings a trimmed build drops as dead code, so the sweep is by source.
 Its web build is
 upstream's `cargo xtask web` (wasm-bindgen), staged like the Trunk builds.
 
