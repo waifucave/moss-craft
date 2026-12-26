@@ -22,7 +22,8 @@
       "0015-sentence-case.patch": "a3588d17e612424e9b8b69d89115a4717a3a9e680ffdeff239b05b0a14676726",
       "0016-hosted-task-bar.patch": "9d18ab7b46b540ee99204b0eb0d7520752b4a27b615d4c013d22eed61d7367dc",
       "0017-layer-rows-and-page-shadow.patch": "278cba83a343f3754ea27e0adc80f067718dfbeb786265789e9826b34cadfb85",
-      "0018-bar-lines.patch": "85c21d6791a019b9c4eba9c19b2959a01aeb40c9800c4f4b8a5b259462360a4b"
+      "0018-bar-lines.patch": "85c21d6791a019b9c4eba9c19b2959a01aeb40c9800c4f4b8a5b259462360a4b",
+      "0019-brush-tip.patch": "c9c737f318b9d906cc850007e369bf2cdfd6b26dae16b0e50f42bafe7b57b8d2"
     },
     "apply": [
       "0001-web-host-theme-message.patch",
@@ -338,7 +339,8 @@
         "0015-sentence-case.patch",
         "0016-hosted-task-bar.patch",
         "0017-layer-rows-and-page-shadow.patch",
-        "0018-bar-lines.patch"
+        "0018-bar-lines.patch",
+        "0019-brush-tip.patch"
       ],
       "patches": {
         "0001-the-page-keeps-the-documents.patch": "f886fd605b16acc521d0caf0e8be0bc8697ea98be2d2f6d56357dbae3f2d5f01",
@@ -350,7 +352,8 @@
         "0007-names-out.patch": "83cff2b8d9e053c965c9b3727f1340dbeb60a0ac9fda68d0740a0b5279b7edb3",
         "0008-quiet-mends.patch": "4771fb5b7af1dceb95fd70b0c7d99db3dc6a880bae2d6d095219d4decc863b49",
         "0009-quiet-details.patch": "554f6c9510a6d0e4c7e080190c1413cc6e66617305b30be1322be22a674f3a0f",
-        "0010-built-for-speed.patch": "87e956117135feadee9ed19ebd449249f71f0b10140e674c37157621a9451a48"
+        "0010-built-for-speed.patch": "87e956117135feadee9ed19ebd449249f71f0b10140e674c37157621a9451a48",
+        "0011-brush-tip.patch": "b078cee306c7e2a8695b45ea9074bb2414faf8b74667da7ae18b16afb281ace0"
       }
     }
   },

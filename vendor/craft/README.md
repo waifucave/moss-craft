@@ -131,6 +131,10 @@ buttons without an outline; quick actions named for what they do; and no questio
 `photocraft/patches/0010-built-for-speed.patch`: the page is built for speed where it reads, puts together and packs a picture. The
 makers build it as small as they can, for a web host's limit on one file; MOSS has the page on the disk.
 
+`photocraft/patches/0011-brush-tip.patch` (`crates/ui-egui/src/panels/options_bar/paint.rs`, `quiet_tests.rs`) and
+`libs/patches/0019-brush-tip.patch` (`crates/draw/src/ui/paint_bar.rs`) keep Angle, Pressure controls size and Symmetry on
+one line when the Brush card wraps. The layout test checks the three controls at panel and desktop widths.
+
 ### FigCraft
 
 `figcraft/patches/0001-page-palette.patch` adds `crates/ui-egui/src/moss.rs`. It keeps the host's modifier,

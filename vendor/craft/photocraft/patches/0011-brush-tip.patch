@@ -1,0 +1,44 @@
+diff --git a/crates/ui-egui/src/panels/options_bar/paint.rs b/crates/ui-egui/src/panels/options_bar/paint.rs
+--- a/crates/ui-egui/src/panels/options_bar/paint.rs
++++ b/crates/ui-egui/src/panels/options_bar/paint.rs
+@@ -434,7 +434,13 @@
+     // gives the keyboard back (#17611). Read before the bar runs, while the field still holds the focus.
+     let opacity_widget = ui.data(|data| data.get_temp::<egui::Id>(brush_opacity_widget()));
+     let leave_opacity = opacity_widget.filter(|id| brush && ui.memory(|memory| memory.has_focus(*id)) && plain_enter_pressed(ui));
+-    let out = bar.show(ui);
++    let out = bar.show_with_symmetry(ui, |ui| {
++        if let Some(input) = &props.symmetry
++            && let Some(command) = crate::symmetry_ui::show_menu(input, ui)
++        {
++            props.out.send(PaintEvent::Symmetry(command));
++        }
++    });
+     // A measuring run moves no focus: the request is made again until a run takes it.
+     if brush && props.focus_opacity && focus::request(ui.ctx(), FocusTarget::Doc(BRUSH_OPACITY)) {
+         // The request moved egui's focus in this pass: the widget holding it is Opacity's text.
+@@ -468,11 +474,6 @@
+     }
+     if let Some(range) = out.invalid_entry {
+         props.out.send(PaintEvent::InvalidEntry(range));
+-    }
+-    if let Some(input) = &props.symmetry
+-        && let Some(command) = crate::symmetry_ui::show_menu(input, ui)
+-    {
+-        props.out.send(PaintEvent::Symmetry(command));
+     }
+ }
+ 
+diff --git a/crates/ui-egui/src/quiet_tests.rs b/crates/ui-egui/src/quiet_tests.rs
+--- a/crates/ui-egui/src/quiet_tests.rs
++++ b/crates/ui-egui/src/quiet_tests.rs
+@@ -189,6 +189,10 @@
+                 let all: Vec<Rect> = h.query_all_by_label(name).map(|node| node.rect()).filter(|r| bubble.contains_rect(*r)).collect();
+                 assert!(!all.is_empty() && all.iter().all(|r| (r.center().y - all[0].center().y).abs() < 6.0), "{name} at {width}: {all:?}");
+             }
++            let tip = ["Angle", "Pressure controls size", "Symmetry"].map(|name| {
++                h.query_all_by_label(name).map(|node| node.rect()).find(|r| bubble.contains_rect(*r)).unwrap_or_else(|| panic!("{name} at {width}"))
++            });
++            assert!(tip.iter().all(|r| (r.center().y - tip[0].center().y).abs() < 6.0), "brush tip at {width}: {tip:?}");
+             assert!(h.query_by_label("Home").is_none());
+         });
+     }
