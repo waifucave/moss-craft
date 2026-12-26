@@ -357,7 +357,7 @@
         "0008-quiet-mends.patch": "4771fb5b7af1dceb95fd70b0c7d99db3dc6a880bae2d6d095219d4decc863b49",
         "0009-quiet-details.patch": "554f6c9510a6d0e4c7e080190c1413cc6e66617305b30be1322be22a674f3a0f",
         "0010-built-for-speed.patch": "87e956117135feadee9ed19ebd449249f71f0b10140e674c37157621a9451a48",
-        "0011-brush-tip.patch": "b078cee306c7e2a8695b45ea9074bb2414faf8b74667da7ae18b16afb281ace0",
+        "0011-brush-tip.patch": "53a073d4ea860b253594cf5a6dac6c44ceec4acea0d948800bba7f5982b685de",
         "0012-editable-pdfs.patch": "16b2e2e89f6000e2d1484e6a67bb46c79c11ba3a609615eca19f5426ab59b5ff"
       }
     }
