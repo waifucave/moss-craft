@@ -29,13 +29,14 @@ const server = createServer((request, response) => {
   response.writeHead(200, { ...headers, "Content-Type": mime[extname(path)] ?? "application/octet-stream", "Content-Length": stat.size });
   createReadStream(path).on("error", () => response.destroy()).pipe(response);
 });
-const browser = await chromium.launch({ args: ["--force-device-scale-factor=2", "--window-size=1512,949"] });
+let browser;
 try {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const origin = "http://127.0.0.1:" + server.address().port;
   for (const appearance of ["light", "dark"]) {
     const theme = readFileSync(new URL(`./fixtures/moss-theme-${appearance}.json`, import.meta.url), "utf8");
+    browser = await chromium.launch({ args: ["--force-device-scale-factor=2", "--window-size=1512,949"] });
     const page = await browser.newPage({ viewport: null, colorScheme: appearance, locale: "en-US" });
     await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(origin);
@@ -84,12 +85,28 @@ try {
       for (const face of ["Carlito-Regular", "Inter-Regular"]) assert(pdf.includes("/BaseFont /" + face));
     }
     await paint();
-    const image = await page.locator("canvas").screenshot({ path: join(out, `${id}-${appearance}.png`) });
+    // The canvas is fixed in the viewport. Check both frames, then capture its pixels without
+    // scrolling the editor, which can move the selection and send a new focus event.
+    const clip = { x: 0, y: 0, width, height };
+    const frames = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const bounds = [];
+      for (let frame = 0; frame < 2; frame++) {
+        await new Promise(requestAnimationFrame);
+        const { x, y, width, height } = document.querySelector("canvas").getBoundingClientRect();
+        bounds.push({ x, y, width, height });
+      }
+      return bounds;
+    });
+    assert.deepEqual(frames, [clip, clip]);
+    const image = await page.screenshot({ clip, path: join(out, `${id}-${appearance}.png`) });
     assert.equal(image.readUInt32BE(16), 2 * width);
     assert.equal(image.readUInt32BE(20), 2 * height);
-    await page.close();
+    console.log(id, appearance, image.length, "bytes");
+    await browser.close();
+    browser = undefined;
   }
 } finally {
   server.close();
-  await browser.close();
+  await browser?.close();
 }
