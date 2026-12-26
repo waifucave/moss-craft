@@ -447,6 +447,7 @@ Sheets (`gridcraft/patches/0007-quiet.patch`):
 
 `gridcraft/patches/0008-pdf-cell-faces.patch` uses the panel's four Carlito faces for ordinary sans cells, including
 Calibri and missing faces, and its two upright Inter faces for Inter. Italic Inter falls back to italic Carlito.
+When Inter lacks a Latin Extended-A letter, the writer uses the matching weight of Carlito for that cell before wrapping it.
 The print preview uses the grid's cell face without artificial spacing (`crates/ui-egui/src/theme/font_setup.rs`,
 `backstage/print.rs`). The writer measures advances from those same files and embeds each used face once across
 pages and Latin encodings (`crates/pdf/src/lib.rs`, `cell_faces.rs`, `arabic.rs`, `tests.rs`, and

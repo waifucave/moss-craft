@@ -138,6 +138,7 @@ jobs:
               pdffonts "$RUNNER_TEMP/cells.pdf"
               pdftotext "$RUNNER_TEMP/cells.pdf" - | grep -Fx First
               pdftotext "$RUNNER_TEMP/cells.pdf" - | grep -Fx Second
+              pdftotext "$RUNNER_TEMP/cells.pdf" - | grep -Fx 'ŉ'
               pdftoppm -singlefile -png -r 144 "$RUNNER_TEMP/cells.pdf" "$RUNNER_TEMP/cells"
               ;;
             wordcraft) test_case -p wordcraft-engine --lib moss_comment_authors ;;

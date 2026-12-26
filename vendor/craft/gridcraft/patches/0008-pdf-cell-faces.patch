@@ -83,7 +83,7 @@ diff --git a/crates/pdf/src/cell_faces.rs b/crates/pdf/src/cell_faces.rs
 new file mode 100644
 --- /dev/null
 +++ b/crates/pdf/src/cell_faces.rs
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,152 @@
 +//! The same sans faces as the web grid. Only used styles enter the PDF, once across all pages.
 +use std::sync::OnceLock;
 +use skrifa::{FontRef, MetadataProvider, instance::{LocationRef, Size}};
@@ -109,6 +109,14 @@ new file mode 100644
 +            (true, true) => BoldItalic,
 +        })
 +    }
++
++    /// Choose once before wrapping so that measurement and drawing use the same face.
++    pub fn covering(self, text: &str) -> Self {
++        let Self::Cell(cell) = self else { return self };
++        let Some(backup) = cell.backup() else { return self };
++        let Some(face) = cell.face() else { return self };
++        if face.missing.iter().any(|&ch| text.contains(ch)) { Self::Cell(backup) } else { self }
++    }
 +}
 +
 +pub(super) fn object_count(slot: usize) -> Option<u32> {
@@ -119,6 +127,7 @@ new file mode 100644
 +struct Face {
 +    ansi: [u16; 256],
 +    extended: [u16; 128],
++    missing: Vec<char>,
 +    descriptor: String,
 +}
 +
@@ -139,6 +148,14 @@ new file mode 100644
 +
 +    pub(super) fn name(self) -> &'static str { self.source().0 }
 +
++    fn backup(self) -> Option<Self> {
++        match self {
++            Self::Inter => Some(Self::Regular),
++            Self::InterBold => Some(Self::Bold),
++            _ => None,
++        }
++    }
++
 +    fn load(self) -> Option<Face> {
 +        let font = FontRef::from_index(self.source().1, 0).ok()?;
 +        let size = Size::new(1000.0);
@@ -158,6 +175,17 @@ new file mode 100644
 +                ansi[usize::from(win_ansi(ch))] = width;
 +            }
 +        }
++        // Inter omits some letters (for example U+0149). The web grid falls back to Carlito.
++        let mut missing = Vec::new();
++        if let Some(backup) = self.backup() {
++            for (i, width) in extended.iter_mut().enumerate() {
++                if *width == 0 {
++                    let ch = char::from_u32(0x100 + i as u32)?;
++                    missing.push(ch);
++                    *width = backup.width(ch);
++                }
++            }
++        }
 +        let flags = if info.italic_angle == 0.0 { 32 } else { 96 };
 +        let stem = if matches!(self, Self::Bold | Self::BoldItalic | Self::InterBold) { 140 } else { 80 };
 +        let descriptor = format!(
@@ -165,7 +193,7 @@ new file mode 100644
 +            self.name(), bounds.x_min.floor(), bounds.y_min.floor(), bounds.x_max.ceil(), bounds.y_max.ceil(),
 +            info.italic_angle, info.ascent, info.descent, info.cap_height.unwrap_or(info.ascent),
 +        );
-+        Some(Face { ansi, extended, descriptor })
++        Some(Face { ansi, extended, missing, descriptor })
 +    }
 +
 +    fn face(self) -> Option<&'static Face> {
@@ -211,7 +239,7 @@ new file mode 100644
 diff --git a/crates/pdf/src/tests.rs b/crates/pdf/src/tests.rs
 --- a/crates/pdf/src/tests.rs
 +++ b/crates/pdf/src/tests.rs
-@@ -76,2 +76,29 @@
+@@ -76,2 +76,33 @@
  #[test]
 +fn moss_cell_faces_and_widths() -> Result<(), Box<dyn Error>> {
 +    let mut doc = PdfDoc::new();
@@ -226,6 +254,10 @@ diff --git a/crates/pdf/src/tests.rs b/crates/pdf/src/tests.rs
 +        doc.add_page(320.0, 100.0).text(8.0, 16.0, 11.0, face, [0; 3], "Café Łódź • €9");
 +    }
 +    let body = Font::cell("Calibri", false, false);
++    let inter = Font::cell("Inter", false, false);
++    assert_eq!(inter.covering("ŉ"), body);
++    assert_eq!(inter.covering("Łódź"), inter);
++    assert_eq!(inter.char_width('ŉ'), body.char_width('ŉ'));
 +    assert_ne!(text_width(body, 11.0, "Total"), text_width(Font::Helvetica, 11.0, "Total"));
 +    doc.add_page(320.0, 100.0).text(8.0, 16.0, 11.0, body, [0; 3], "Total");
 +    assert_eq!(Font::cell("Georgia", true, false), Font::TimesBold);
@@ -241,7 +273,7 @@ diff --git a/crates/pdf/src/tests.rs b/crates/pdf/src/tests.rs
 +
 +#[test]
  fn drawing_and_text() -> Result<(), Box<dyn Error>> {
-@@ -1402,4 +1429,8 @@
+@@ -1402,4 +1433,8 @@
          let name = face.base_name();
 +        let prefix = match face {
 +            Font::Cell(_) => "<< /Type /Font /Subtype /TrueType /BaseFont /",
@@ -251,7 +283,7 @@ diff --git a/crates/pdf/src/tests.rs b/crates/pdf/src/tests.rs
 -            .split("<< /Type /Font /Subtype /Type1 /BaseFont /")
 +            .split(prefix)
              .find(|d| d.starts_with(&format!("{name} /Encoding << /Type /Encoding /Differences")))
-@@ -1411,4 +1442,10 @@
+@@ -1411,4 +1446,10 @@
          assert!(widths.iter().all(|&w| w > 0), "{name}: {widths:?}");
 -        // Ĉ (U+0108) is set at its base letter's width.
 -        assert_eq!(widths[8], face.char_width('C'), "{name}");
@@ -272,6 +304,10 @@ diff --git a/crates/engine/src/cmd/print/text.rs b/crates/engine/src/cmd/print/t
 -    Font::styled(Font::family_for(&style.font.name), style.font.bold, style.font.italic)
 +    Font::cell(&style.font.name, style.font.bold, style.font.italic)
  }
+@@ -265,2 +265,3 @@
+     };
++    let font = font.covering(&text);
+     if !wrap {
 diff --git a/crates/engine/src/cmd/print/tests.rs b/crates/engine/src/cmd/print/tests.rs
 --- a/crates/engine/src/cmd/print/tests.rs
 +++ b/crates/engine/src/cmd/print/tests.rs
@@ -279,8 +315,8 @@ diff --git a/crates/engine/src/cmd/print/tests.rs b/crates/engine/src/cmd/print/
  #[test]
 +fn moss_sheet_prints_the_faces_of_its_cells() {
 +    let mut s = s();
-+    s.execute("range.setValues", json!({"range": "A1", "values": [["First"], ["Second"]]})).unwrap();
-+    s.execute("home.fontName", json!({"range": "A2", "name": "Inter"})).unwrap();
++    s.execute("range.setValues", json!({"range": "A1", "values": [["First"], ["Second"], ["ŉ"]]})).unwrap();
++    s.execute("home.fontName", json!({"range": "A2:A3", "name": "Inter"})).unwrap();
 +    let (pdf, _) = pdf_of(&mut s, json!({}));
 +    assert!(contains(&pdf, "/BaseFont /Carlito-Regular"));
 +    assert!(contains(&pdf, "/BaseFont /Inter-Regular"));
