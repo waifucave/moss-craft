@@ -458,6 +458,13 @@ Documents (`wordcraft/patches/0004-quiet.patch`):
 | Page number, word count, zoom | The row at the bottom left |
 | Export, print | The black button (Share), which has no link online |
 
+`wordcraft/patches/0005-comment-authors.patch` lets the host put the person's display name in the canvas's
+`data-author` before startup (`apps/wordcraft-web/src/web.rs`). The existing `?author=` and saved name remain
+the fallbacks. For a bot's `review.newComment` or `review.reply`, pass its display name as `author` alongside
+`text`. Only that comment gets the name and initials. This leaves the session's user, edits and preferences alone
+(`crates/engine/src/cmd/review.rs`, `review/comments.rs`). `review/tests.rs` checks a DOCX round trip and the
+document's option to remove personal information.
+
 Slides (`deckcraft/patches/0004-quiet.patch`):
 
 | Was | Is |
