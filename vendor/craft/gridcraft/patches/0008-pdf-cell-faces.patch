@@ -339,6 +339,38 @@ diff --git a/crates/engine/src/cmd/print/tests.rs b/crates/engine/src/cmd/print/
 +        let face = if matches!(label, "FIRST" | "SECOND" | "MERGED") { Font::cell("Calibri", false, false) } else { Font::Helvetica };
 +        let width = gridcraft_pdf::text_width(face, font_size, label);
          assert!((left + right + width - 612.0).abs() < 0.01, "{label}: {left}, {right}, {width}");
+@@ -432,4 +447,3 @@
+ 
+-/// The content streams of an exported PDF's pages, in page order (pages without pictures are the
+-/// file's only streams).
++/// The content streams referenced by the PDF's pages, in page order.
+ fn pdf_pages(s: &mut Session) -> Vec<String> {
+@@ -437,3 +451,18 @@
+     let text = String::from_utf8_lossy(&pdf);
+-    let streams: Vec<String> = text.split("endstream").filter(|part| part.contains("stream\n")).map(str::to_string).collect();
++    // Embedded fonts have streams too. Follow the flat page tree and each page's Contents.
++    let object = |id: u32| {
++        let marker = format!("\n{id} 0 obj\n");
++        text.split_once(marker.as_str()).unwrap().1.split_once("endobj").unwrap().0
++    };
++    let kids = object(2).split_once("/Kids [").unwrap().1.split_once(']').unwrap().0;
++    let refs = kids.split_whitespace().collect::<Vec<_>>();
++    assert_eq!(refs.len() as u64, 3 * pages);
++    let streams: Vec<String> = refs.chunks_exact(3).map(|reference| {
++        assert_eq!(&reference[1..], &["0", "R"]);
++        let page = object(reference[0].parse().unwrap());
++        assert!(page.contains("/Type /Page "));
++        let contents = page.split_once("/Contents ").unwrap().1.split_once(" 0 R").unwrap().0;
++        let stream = object(contents.parse().unwrap());
++        stream.split_once("stream\n").unwrap().1.split_once("endstream").unwrap().0.to_string()
++    }).collect();
+     assert_eq!(streams.len() as u64, pages);
+@@ -648,3 +677,4 @@
+     assert!(contains(&pdf, "(Book1) Tj"));
+-    assert!(contains(&pdf, "/Helvetica-Bold"));
++    assert!(contains(&pdf, "/Subtype /TrueType /BaseFont /Carlito-Bold "));
++    assert!(contains(&pdf, "/FontFile2 "));
+     let cx = HfContext {
 diff --git a/crates/ui-egui/src/theme/font_setup.rs b/crates/ui-egui/src/theme/font_setup.rs
 --- a/crates/ui-egui/src/theme/font_setup.rs
 +++ b/crates/ui-egui/src/theme/font_setup.rs
