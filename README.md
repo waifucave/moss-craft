@@ -89,6 +89,9 @@ Only by `.github/workflows/release.yml`, from a tag:
 
 No secret is used and nothing is signed here; MOSS signs the macOS programs when it packages them.
 A dispatch of the workflow (no tag) builds and packs the same files as a run artifact and publishes nothing.
+For a focused dry run, name individual web targets such as `photocraft-web,wordcraft-web,gridcraft-web` and
+select `checks`. The selected editors run their panel and file tests. The browser pictures are kept separately
+from the packages. The ordinary `web` target still builds every editor.
 
 To check a file: `gh attestation verify <file> --repo waifucave/moss-craft`, and `sha256sum --check SHA256SUMS`.
 

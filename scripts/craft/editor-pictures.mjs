@@ -1,0 +1,84 @@
+// Exercise the staged web build as a page host. Only the editor canvas is in the pictures.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join, resolve, sep } from "node:path";
+import { strict as assert } from "node:assert";
+
+const id = process.env.EDITOR_ID;
+const out = join(process.env.RUNNER_TEMP, "pictures");
+const dist = join(process.env.RUNNER_TEMP, "out", `craft-${id}-web`);
+const { chromium } = createRequire(join(out, "package.json"))("playwright");
+const files = JSON.parse(readFileSync(join(dist, "moss-editor.json"), "utf8"));
+const origin = "http://127.0.0.1:8000";
+const width = id === "photocraft" ? 470 : 1286;
+const height = 698;
+const browser = await chromium.launch({ args: ["--force-device-scale-factor=2", "--window-size=1512,949"] });
+try {
+  for (const appearance of ["light", "dark"]) {
+    const theme = readFileSync(new URL(`./fixtures/moss-theme-${appearance}.json`, import.meta.url), "utf8");
+    const page = await browser.newPage({ viewport: null, colorScheme: appearance, locale: "en-US" });
+    const headers = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" };
+    await page.route("**/*", route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === "/") return route.fulfill({ contentType: "text/html", headers, body:
+        `<!doctype html><style>body{margin:0}canvas{display:block;width:${width}px;height:${height}px;outline:none}</style>
+         <canvas id="${id}_canvas" data-host="page" data-chrome="none" data-author="Reader" tabindex="0"></canvas>` });
+      const path = resolve(dist, url.pathname.slice(1));
+      if (!path.startsWith(dist + sep)) return route.abort();
+      return route.fulfill({ path, headers });
+    });
+    await page.goto(origin);
+    await page.evaluate(async ({ id, files }) => {
+      const canvas = document.querySelector("canvas");
+      canvas.addEventListener(id + ":ready", () => { canvas.dataset.ready = "yes"; });
+      const mod = await import("/" + files.glue);
+      await mod.default({ module_or_path: new URL(files.wasm, location.href).href });
+    }, { id, files });
+    await page.locator("canvas[data-ready=yes]").waitFor({ timeout: 120000 });
+    await page.evaluate(({ id, theme, appearance }) => {
+      document.querySelector("canvas").dispatchEvent(new CustomEvent(id + ":theme", { detail: { theme, appearance } }));
+    }, { id, theme, appearance });
+    const run = (command, params = {}) => page.evaluate(async ({ id, command, params }) => {
+      const api = globalThis[id];
+      const raw = await (api.execute ? api.execute(command, params) : api.command(command, JSON.stringify(params)));
+      const reply = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (reply?.ok === false) throw new Error(command + " failed");
+      return reply?.result ?? reply;
+    }, { id, command, params });
+    const paint = () => page.evaluate(async () => {
+      for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+    });
+    if (id === "photocraft") {
+      await run("file.new", { width: 1040, height: 586, background: "white" });
+      await paint();
+      for (const x of [150, 392]) {
+        await page.mouse.click(x, height - 85);
+        await paint();
+      }
+      await page.mouse.move(0, 0);
+    } else if (id === "wordcraft") {
+      await run("file.new");
+      await run("document.setText", { text: "Meet at the trailhead at nine." });
+      await run("select.text", { text: "nine" });
+      const { id: parent } = await run("review.newComment", { author: "Review Bot", text: "Morning or evening?" });
+      await run("review.reply", { id: parent, text: "Morning." });
+      const comments = await run("review.comments");
+      assert.deepEqual(comments.map(c => c.author), ["Review Bot", "Reader"]);
+      await run("view.commentsPane", { value: true });
+    } else {
+      await run("range.setValues", { range: "A1", values: [["Trips", 34], ["Returns", 17]] });
+      await run("home.fontName", { range: "A2:B2", name: "Inter" });
+      const { base64 } = await run("file.exportPdf");
+      const pdf = Buffer.from(base64, "base64");
+      for (const face of ["Carlito-Regular", "Inter-Regular"]) assert(pdf.includes("/BaseFont /" + face));
+    }
+    await paint();
+    const image = await page.locator("canvas").screenshot({ path: join(out, `${id}-${appearance}.png`) });
+    assert.equal(image.readUInt32BE(16), 2 * width);
+    assert.equal(image.readUInt32BE(20), 2 * height);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
