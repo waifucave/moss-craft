@@ -45,10 +45,9 @@ them in place once the patches are applied.
 - `0004-moss-control-names.patch` uses MOSS drawings for shared editor controls in Design, Sheets and PDF.
 - `0005-vector-control-names.patch` connects Vector's version of the control registry to the same drawings.
 - `0006-moss-disclosures.patch` uses the MOSS chevron in menu buttons, pickers and expanding rows.
-- `0014-spot-plates-name.patch` (Photo): the name under which a written PDF lists a picture's spot colours is MOSS's own.
-
-**To decide before the first release in which Photo offers PDF:** that name (`urn:moss:photo:spot-plates:1.0/`) is written into people's files
-and can't be changed afterwards without old files losing the list. Photo's panel offers no PDF today, so nothing depends on it yet.
+- `0014-spot-plates-name.patch` and `0020-photo-pdf-name.patch` (Photo) name the PDF's Unicode map `MOSSPhoto` and
+  the list of spot colours `urn:MOSSPhoto:spot-plates:1.0/`. The native importer reads editable paths independently of
+  either name. The web panel still has no PDF import.
 
 `vendor/craft/figcraft/patches/` (FigCraft) adapts the Design canvas and its controls to the host theme, leaves the document bar to MOSS and removes the standalone branding. `0007-quiet.patch` draws it in MOSS's Quiet style: the canvas fills the panel, with one bar of tools, a bubble beside what is selected, and cards that show when asked for. See the file-by-file record in `vendor/craft/README.md`.
 

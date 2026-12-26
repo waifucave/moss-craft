@@ -72,8 +72,9 @@ Cancel could not be read.
 `libs/patches/0012-signature-paper.patch` (PDF only), in `crates/review/src/ui/signature.rs`: in the dark a signature that is a picture
 lies on paper in its preview, as its ink is black.
 
-`libs/patches/0014-spot-plates-name.patch` (Photo only), in `crates/pdf/src/write/raster.rs`: the name of the description of spot colours
-in a written PDF is MOSS's own. The colours in the PDF are the same; a program that looks for the makers' name for them won't find it.
+`libs/patches/0014-spot-plates-name.patch` and `0020-photo-pdf-name.patch` (Photo only), in `crates/pdf/src/write/raster.rs`:
+the Unicode map is named `MOSSPhoto` and the XMP list of spot colours uses `urn:MOSSPhoto:spot-plates:1.0/`.
+Readers of the list should also accept the earlier `urn:moss:photo:spot-plates:1.0/`. The colour separations are unchanged.
 
 `libs/patches/0015-sentence-case.patch` (Photo only), in `crates/i18n/src` (`sentence.rs`, `lib.rs`, `words.rs`): in MOSS's panel English
 words, and in `crates/ui-contract/src/runtime/commands/board.rs` the commands' names, show with only the first letter large. Short forms, keys and names (PNG, Shift, Gaussian) stay, and so does every other language.
@@ -134,6 +135,10 @@ makers build it as small as they can, for a web host's limit on one file; MOSS h
 `photocraft/patches/0011-brush-tip.patch` (`crates/ui-egui/src/panels/options_bar/paint.rs`, `quiet_tests.rs`) and
 `libs/patches/0019-brush-tip.patch` (`crates/draw/src/ui/paint_bar.rs`) keep Angle, Pressure controls size and Symmetry on
 one line when the Brush card wraps. The layout test checks the three controls at panel and desktop widths.
+
+`photocraft/patches/0012-editable-pdfs.patch` (`crates/io/src/pdf_editable.rs`) tests native editable import with both
+sets of names. The importer already reads the page's drawing commands without consulting the metadata. Its existing
+limits on which pages can become layers still apply.
 
 ### FigCraft
 
