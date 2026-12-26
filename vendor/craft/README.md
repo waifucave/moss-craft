@@ -444,6 +444,14 @@ Sheets (`gridcraft/patches/0007-quiet.patch`):
 | Zoom, page views | All options, at its end |
 | Export, print | The black button (Share), which has no link online |
 
+`gridcraft/patches/0008-pdf-cell-faces.patch` uses the panel's four Carlito faces for ordinary sans cells, including
+Calibri and missing faces, and its two upright Inter faces for Inter. Italic Inter falls back to italic Carlito.
+The print preview uses the grid's cell face without artificial spacing (`crates/ui-egui/src/theme/font_setup.rs`,
+`backstage/print.rs`). The writer measures advances from those same files and embeds each used face once across
+pages and Latin encodings (`crates/pdf/src/lib.rs`, `cell_faces.rs`, `arabic.rs`, `tests.rs`, and
+`crates/engine/src/cmd/print/text.rs`, `tests.rs`). Serif, fixed-width and other script fallbacks keep the
+writer's existing rules. The command-line package includes the same font licences as the web build.
+
 Documents (`wordcraft/patches/0004-quiet.patch`):
 
 | Was | Is |

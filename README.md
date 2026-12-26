@@ -62,6 +62,8 @@ them in place once the patches are applied.
   (Carlito, SIL Open Font License 1.1, fetched at build time from a pinned commit of
   [google/fonts](https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/carlito) and checked
   by its git blob hash); the freeze handles show only near the pointer.
+- `0008-pdf-cell-faces.patch` measures and embeds the panel's Carlito and Inter faces in Sheets PDF exports.
+  The web and command-line builds carry both font licences.
 
 Design and Sheets use the UI kit through their respective `0005-moss-icons.patch` files.
 Photo library's `0014-moss-icons.patch` connects its drawing commands and preserves rotation.
