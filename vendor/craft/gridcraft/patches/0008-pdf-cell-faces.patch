@@ -83,7 +83,7 @@ diff --git a/crates/pdf/src/cell_faces.rs b/crates/pdf/src/cell_faces.rs
 new file mode 100644
 --- /dev/null
 +++ b/crates/pdf/src/cell_faces.rs
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,124 @@
 +//! The same sans faces as the web grid. Only used styles enter the PDF, once across all pages.
 +use std::sync::OnceLock;
 +use skrifa::{FontRef, MetadataProvider, instance::{LocationRef, Size}};
@@ -150,9 +150,11 @@ new file mode 100644
 +        for (code, glyph) in font.charmap().mappings() {
 +            let Some(ch) = char::from_u32(code) else { continue };
 +            let width = metrics.advance_width(glyph)?.round() as u16;
-+            if let Some(byte) = ext_code(ch) {
-+                extended[usize::from(byte - 128)] = width;
-+            } else if ch == '?' || win_ansi(ch) != b'?' {
++            // The Differences table spans all of Extended-A, including letters also in WinAnsi.
++            if (0x100..=0x17f).contains(&code) {
++                extended[(code - 0x100) as usize] = width;
++            }
++            if ch == '?' || win_ansi(ch) != b'?' {
 +                ansi[usize::from(win_ansi(ch))] = width;
 +            }
 +        }
@@ -189,7 +191,7 @@ new file mode 100644
 +        let descriptor = base.unwrap_or(id) + 1;
 +        let (first, encoding, widths) = if base.is_some() {
 +            let names: Vec<_> = metrics::LATIN_EXT_A.iter().map(|(name, _)| *name).collect();
-+            (128, format!("<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [128 /{}] >>", names.join(" /")), &face.extended[..])
++            (128, format!("<< /Type /Encoding /Differences [128 /{}] /BaseEncoding /WinAnsiEncoding >>", names.join(" /")), &face.extended[..])
 +        } else {
 +            (32, "/WinAnsiEncoding".to_string(), &face.ansi[32..])
 +        };
@@ -239,6 +241,29 @@ diff --git a/crates/pdf/src/tests.rs b/crates/pdf/src/tests.rs
 +
 +#[test]
  fn drawing_and_text() -> Result<(), Box<dyn Error>> {
+@@ -1402,4 +1429,8 @@
+         let name = face.base_name();
++        let prefix = match face {
++            Font::Cell(_) => "<< /Type /Font /Subtype /TrueType /BaseFont /",
++            _ => "<< /Type /Font /Subtype /Type1 /BaseFont /",
++        };
+         let dict = text
+-            .split("<< /Type /Font /Subtype /Type1 /BaseFont /")
++            .split(prefix)
+             .find(|d| d.starts_with(&format!("{name} /Encoding << /Type /Encoding /Differences")))
+@@ -1411,4 +1442,10 @@
+         assert!(widths.iter().all(|&w| w > 0), "{name}: {widths:?}");
+-        // Ĉ (U+0108) is set at its base letter's width.
+-        assert_eq!(widths[8], face.char_width('C'), "{name}");
++        // TrueType has its own advances. A standard face uses the base letter's.
++        let measured = if matches!(face, Font::Cell(_)) { 'Ĉ' } else { 'C' };
++        assert_eq!(widths[8], face.char_width(measured), "{name}");
++        for (i, &advance) in widths.iter().enumerate() {
++            if matches!(face, Font::Cell(_)) {
++                assert_eq!(advance, face.char_width(char::from_u32(0x100 + i as u32).unwrap()), "{name} at {i}");
++            }
++        }
+         let desc = dict.split("/FontDescriptor ").nth(1).and_then(|d| d.split(' ').next()).unwrap();
 diff --git a/crates/engine/src/cmd/print/text.rs b/crates/engine/src/cmd/print/text.rs
 --- a/crates/engine/src/cmd/print/text.rs
 +++ b/crates/engine/src/cmd/print/text.rs
