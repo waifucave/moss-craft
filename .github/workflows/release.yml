@@ -123,6 +123,13 @@ jobs:
           toolchain: ${{ env.EDITOR_ID == 'photocraft' && '1.100.0' || env.RUST_TOOLCHAIN }}
       - name: The pinned sources, patched
         run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      # Use the same dependency cache as craft-build, after the patched Cargo workspaces exist.
+      # Keep the native test, web and CLI targets separate. Tags still build from scratch.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+        with:
+          key: checks-${{ env.EDITOR_ID }}
+          workspaces: .craft-work/${{ env.EDITOR_ID }} -> target
       - name: Native test libraries
         run: |
           sudo apt-get update -qq
@@ -189,6 +196,11 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: The pinned sources, patched
         run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+        with:
+          key: web-${{ env.EDITOR_ID }}-${{ env.TRUNK_VERSION }}-${{ env.CARGO_ABOUT_VERSION }}
+          workspaces: .craft-work/${{ env.EDITOR_ID }} -> target
       - name: Trunk
         if: ${{ !contains(fromJSON('["lightcraft", "filmcraft", "effectcraft"]'), env.EDITOR_ID) }}
         run: cargo install trunk --locked --version "$TRUNK_VERSION"
@@ -290,6 +302,11 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - name: The pinned sources, patched
         run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+        with:
+          key: cli-${{ matrix.target }}-${{ env.CARGO_ABOUT_VERSION }}
+          workspaces: .craft-work/${{ env.EDITOR_ID }} -> target
       - name: cargo-about
         run: cargo install cargo-about --locked --features cli --version "$CARGO_ABOUT_VERSION"
       - name: The command-line program
