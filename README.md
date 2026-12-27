@@ -93,6 +93,15 @@ For a focused dry run, name individual web targets such as `photocraft-web,wordc
 select `checks`. The selected editors run their panel and file tests. The browser pictures are kept separately
 from the packages. The ordinary `web` target still builds every editor.
 
+For Sheets, `checks` reads the font of each sample cell back from the PDF. It checks the default
+Carlito face, an Inter cell and a letter that needs Carlito because Inter lacks it.
+
+Branch dry runs reuse Rust dependencies and installed Cargo tools. A dry run on the default branch
+fills the cache for the selected editors and targets. Other branches only read it. Native tests, web
+builds and each CLI platform have separate entries. To measure reuse, compare the same targets and
+checks with the same tool versions and include cache restore time in each job's duration.
+Tagged builds always start without this cache.
+
 To check a file: `gh attestation verify <file> --repo waifucave/moss-craft`, and `sha256sum --check SHA256SUMS`.
 
 ## How MOSS pins a release
