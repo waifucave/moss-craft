@@ -103,6 +103,50 @@ try {
     assert.equal(image.readUInt32BE(16), 2 * width);
     assert.equal(image.readUInt32BE(20), 2 * height);
     console.log(id, appearance, image.length, "bytes");
+    if (id === "gridcraft") {
+      // Office serializes the workbook, writes it, then sends :saved with the actual name.
+      // A refused write has no receipt. Changes can arrive before a successful one.
+      const active = () => page.evaluate(async () => {
+        const reply = await window.gridcraft.request("window.list", {});
+        const list = reply.result ?? reply;
+        return (list.windows ?? list).find(w => w.active);
+      });
+      const confirm = async name => {
+        await page.evaluate(name => document.querySelector("canvas").dispatchEvent(
+          new CustomEvent("gridcraft:saved", { detail: { name } })), name);
+        await paint();
+      };
+      await page.evaluate(() => {
+        const canvas = document.querySelector("canvas");
+        canvas.addEventListener("gridcraft:save", e => {
+          canvas.dataset.file = e.detail.name;
+          canvas.dataset.signature = String(new Uint8Array(e.detail.bytes).slice(0, 4));
+        });
+        canvas.addEventListener("gridcraft:dirty", e => { canvas.dataset.dirty = String(e.detail.dirty); });
+      });
+      await run("file.save");
+      await paint();
+      const file = await page.locator("canvas").getAttribute("data-file");
+      assert.match(file, /\.xlsx$/i);
+      assert.equal(await page.locator("canvas").getAttribute("data-signature"), "80,75,3,4");
+      assert.equal((await active()).dirty, true, "handing bytes to the page is not a disk write");
+      await run("cell.set", { cell: "C1", input: "73" });
+      await confirm("歩行.xlsx");
+      assert.equal((await active()).dirty, true, "the newer edit still needs saving");
+      assert.equal(await page.locator("canvas").getAttribute("data-dirty"), "true");
+      await run("edit.undo");
+      assert.equal((await active()).dirty, false, "Undo reached the version the page stored");
+      await run("edit.redo");
+      assert.equal((await active()).dirty, true);
+      await run("file.save");
+      await run("file.new");
+      await run("cell.set", { cell: "A1", input: "19" });
+      const other = await active();
+      await confirm("歩行.xlsx");
+      assert.deepEqual(await active(), other, "a receipt for the first workbook must leave the second alone");
+      assert.equal(other.dirty, true);
+      console.log("Sheets kept unsaved edits through a delayed write and a window change");
+    }
     await browser.close();
     browser = undefined;
   }

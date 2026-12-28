@@ -69,7 +69,8 @@
         "0005-moss-icons.patch": "180c3f35f4a0b106bdb9c192e5d93cb1ae3decf5868ece97798348690813d451",
         "0006-moss-symbols.patch": "1763b6b4e50c29440de53a57ed19f357ed4ea0fe3a951fc2743ffb00463656b6",
         "0007-quiet.patch": "1acf4595885c162cb9aed29c7c91583b4c795a4812bfe42713da55586210673f",
-        "0008-pdf-cell-faces.patch": "cd73587572e66ee21cebe749d90c31184a3a0aae0ba35b23bccba14fb9f0fb57"
+        "0008-pdf-cell-faces.patch": "cd73587572e66ee21cebe749d90c31184a3a0aae0ba35b23bccba14fb9f0fb57",
+        "0009-page-save-receipts.patch": "3ab819296400638e09239189b37aa1a6e773b2b3d901f8a310842cbcc5378909"
       },
       "assets": {
         "repo": "google/fonts",
