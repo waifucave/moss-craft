@@ -330,6 +330,20 @@ jobs:
       - name: The command-line program
         working-directory: .craft-work/${{ env.EDITOR_ID }}
         run: cargo build --release -p "$EDITOR_ID-cli"
+      - name: A refused Sheets write leaves both existing files alone
+        if: inputs.checks
+        working-directory: .craft-work/gridcraft
+        run: |
+          set -euo pipefail
+          cli="$PWD/target/release/gridcraft-cli"
+          if [ "$RUNNER_OS" = Windows ]; then cli="$cli.exe"; fi
+          cd "$RUNNER_TEMP"
+          "$cli" run --cmd 'cell.set={"cell":"A1","input":"42"}' --out 台帳.xlsx
+          cp 台帳.xlsx original.xlsx
+          printf 'other write' > 台帳.xlsx.sctmp
+          if "$cli" run --cmd 'cell.set={"cell":"A1","input":"99"}' --out 台帳.xlsx; then exit 1; fi
+          cmp original.xlsx 台帳.xlsx
+          printf 'other write' | cmp - 台帳.xlsx.sctmp
       - name: What MOSS ships of it
         run: |
           set -euo pipefail
