@@ -344,6 +344,15 @@ jobs:
           if "$cli" run --cmd 'cell.set={"cell":"A1","input":"99"}' --out 台帳.xlsx; then exit 1; fi
           cmp original.xlsx 台帳.xlsx
           printf 'other write' | cmp - 台帳.xlsx.sctmp
+          for command in '   ' '# placeholder' '// placeholder'; do
+            if "$cli" run --in 台帳.xlsx --cmd "$command" --out next.xlsx 2>error.txt; then exit 1; fi
+            grep -F -- '--cmd needs a command' error.txt
+            test ! -e next.xlsx
+          done
+          printf '# heading\n\ncell.set={"cell":"A1","input":"73"}\n' > changes.txt
+          "$cli" run --in 台帳.xlsx --script changes.txt --out changed.xlsx
+          "$cli" cat changed.xlsx --range A1 --csv | grep -Fx 73
+          cmp original.xlsx 台帳.xlsx
       - name: What MOSS ships of it
         run: |
           set -euo pipefail
