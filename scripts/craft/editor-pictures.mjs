@@ -103,6 +103,34 @@ try {
     assert.equal(image.readUInt32BE(16), 2 * width);
     assert.equal(image.readUInt32BE(20), 2 * height);
     console.log(id, appearance, image.length, "bytes");
+    if (id === "photocraft") {
+      // Give the new picture a layered file, then use Photo's own Save.
+      // Only a named app.save answers the panel's request for bytes.
+      await page.evaluate(() => {
+        const canvas = document.querySelector("canvas");
+        canvas.addEventListener("photocraft:save", e => {
+          const bytes = new Uint8Array(e.detail.bytes);
+          canvas.dataset[e.detail.id === "asked" ? "asked" : "interactive"] =
+            String.fromCharCode(...bytes.slice(0, 4));
+        });
+      });
+      const ask = () => page.evaluate(() => window.photocraft.request("app.save", { path: "写真.psd" }));
+      const dirty = async () => {
+        const session = await run("session.inspect");
+        return session.documents[session.active].dirty;
+      };
+      await ask();
+      assert.equal(await page.locator("canvas").getAttribute("data-asked"), "8BPS");
+      await run("image.adjustments.invert");
+      assert.equal(await dirty(), true);
+      await page.locator("canvas").focus();
+      await page.keyboard.press("Control+s");
+      await page.waitForFunction(() => document.querySelector("canvas").dataset.interactive === "8BPS");
+      assert.equal(await dirty(), true, "the page did not store the interactive save");
+      await ask();
+      assert.equal(await dirty(), false, "the panel can still collect the edited document");
+      console.log("Photo kept the interactive save unsaved until the panel collected it");
+    }
     if (id === "gridcraft") {
       // Office serializes the workbook, writes it, then sends :saved with the actual name.
       // A refused write has no receipt. Changes can arrive before a successful one.

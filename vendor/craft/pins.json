@@ -348,7 +348,7 @@
         "0020-photo-pdf-name.patch"
       ],
       "patches": {
-        "0001-the-page-keeps-the-documents.patch": "f886fd605b16acc521d0caf0e8be0bc8697ea98be2d2f6d56357dbae3f2d5f01",
+        "0001-the-page-keeps-the-documents.patch": "9c392f801b9aa3dd2ca39eddcd46f534df45ff791b641037d8f917858398f922",
         "0002-commands-for-the-page.patch": "d64270b9f52be9d416e1a5f41fb0912dc39d373be0566e02cd2ca965a9e41c1b",
         "0003-the-pages-theme.patch": "0d2223f1307536bae566ae19de0b1b7d69d07b8f2bf655335ea2444e8718ccc8",
         "0004-names-out.patch": "c8b9c4a86f12e3ecf188110a45db445daee3ddc4cad0db91929883ea7306c74f",
