@@ -225,7 +225,7 @@
         "0016-quiet.patch": "dbbf86af46512316a1d698420baf4881e1665c30a1d32f84208759e38072a54b",
         "0017-lists-its-commands.patch": "ea787d1de8c5aa89c68efcc2df0966746f4cc8a12895b9bcb1271a72bc0bcd8d",
         "0018-zoom-label-width.patch": "39e9437bfb3b189849c307142901a7d4d40c6c1b48272747aec5f1924fbf1d0a",
-        "0019-browser-export-writer.patch": "e8377a5f5b14eb20504b2bf925331a704e2c226c52778486f3d09badeb3dce84"
+        "0019-browser-export-writer.patch": "a813d9ed78584a430c95dfe57a9e374edc308a76d773d2d6a64abfe391bfb261"
       },
       "craftFonts": true
     },

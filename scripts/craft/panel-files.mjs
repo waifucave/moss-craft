@@ -72,7 +72,10 @@ export async function inspectFiles(page,id,row,paint) {
   if(id==="vectorcraft")add("document.export","svg svgz pdf ai png jpg webp gif png8 txt dxf eps emf wmf pict hpgl tiff bmp tga psd cmx vectorcraft template",format=>({format}));
   if(id==="effectcraft"){add("file.exportTimeline","xml fcpxml otio edl aaf omf",t=>({path:"時間."+t}));add("file.exportLottie","json lottie",t=>({path:"動き."+t}));}
   if(id==="filmcraft")add("file.exportInterchange","edl xml fcpxml otio aaf omf");
-  if(id==="lightcraft")add("export.contactSheet","pdf",()=>({path:"一覧.pdf"}));
+  if(id==="lightcraft"){
+    add("export.contactSheet","pdf",()=>({path:"一覧.pdf"}));
+    add("print.exportPdf","pdf",()=>({path:"印刷.pdf"}));
+  }
   if(id==="pdfcraft")add("file.save","pdf",()=>({path:"書類.pdf"}));
   await page.evaluate(id=>{
     const canvas=document.querySelector("canvas");
@@ -83,7 +86,7 @@ export async function inspectFiles(page,id,row,paint) {
     });
   },id);
   const downloads=[];
-  const onDownload=download=>downloads.push(download);
+  const onDownload=download=>downloads.push(download.suggestedFilename());
   page.on("download",onDownload);
   for(const [name,format,params] of jobs) {
     const proof=await page.evaluate(async ({id,name,params})=>{
@@ -95,7 +98,7 @@ export async function inspectFiles(page,id,row,paint) {
         const o=reply?.result??reply;
         const meta={ok:reply?.ok!==false,keys:Object.keys(o??{}).slice(0,12)};
         const s=o?.base64??o?.dataBase64??o?.data??o?.bytes;
-        if(typeof s==="string"&&s.length>4&&s.length<16000000) {
+        if(id!=="lightcraft"&&typeof s==="string"&&s.length>4&&s.length<16000000) {
           try{window.walkFiles.set("returned",Uint8Array.from(atob(s),x=>x.charCodeAt(0)))}catch{}
         }
         return meta;
@@ -109,19 +112,13 @@ export async function inspectFiles(page,id,row,paint) {
       if(b.length<12000000)for(let i=0;i<b.length;i+=32000)text+=String.fromCharCode(...b.subarray(i,i+32000));
       return {filename,bytes:b.length,data:btoa(text)};
     });
-    if (id==="lightcraft" && name==="export.contactSheet" && !result.data && downloads.length) {
-      const file=downloads.at(-1);
-      const bytes=readFileSync(await file.path());
-      result.data=bytes.toString("base64");
-      result.bytes=bytes.length;
-      result.filename=file.suggestedFilename();
-    }
     const data=result.data;
     delete result.data;
     const record={name,format,...proof,...result,structure:data?check(Buffer.from(data,"base64")):"no bytes"};
     row.formats.push(record);
-    if(id==="lightcraft" && name==="export.contactSheet") {
-      console.log("Photo library contact sheet",record);
+    if(id==="lightcraft") {
+      assert.deepEqual(downloads, [], "The hosted panel must receive lightcraft:save instead of a download");
+      console.log("Photo library host save event",record);
       assert.equal(record.ok,true);
       assert.equal(record.filename,params.path);
       assert.equal(record.structure,"PDF");
