@@ -607,6 +607,8 @@ build and puts PNGs and a JSON record under `$RUNNER_TEMP/pictures`. The test us
 It requires the Photo library's two PDF commands to deliver page save events. Documents saves and
 reopens Japanese DOCX, ODT, RTF and text files, then checks the text again. Review the pictures for missing glyphs.
 A command recorded as returned still needs its effect checked.
+For just the Japanese samples in both themes, run `node scripts/craft/panel-walk.mjs --japanese-text`.
+On Slides, Video and Photo library this focused check sets the browser to English and requests Japanese on the canvas.
 
 ## What ships, and the credit
 
