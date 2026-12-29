@@ -124,6 +124,7 @@ try {
       if (id==="figcraft") await command("node.create",{type:"rectangle",x:0,y:0,width:80,height:60});
       if (id==="gridcraft") await command("range.setValues",{range:"A1",values:[["春の予定",3],["Notes 🌸",4]]});
       if (id==="wordcraft") await command("document.setText",{text:"春の予定 🌸   Notes"});
+      if (id==="deckcraft" && locale==="ja-JP") await shot("prompts");
       if (id==="deckcraft") await command("insert.textBox",{text:"春の予定 🌸",rect:[120,160,300,60]});
       if (id==="pdfcraft" || id==="lightcraft") {
         await page.evaluate(id=>{
