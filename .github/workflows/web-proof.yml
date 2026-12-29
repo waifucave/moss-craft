@@ -20,13 +20,12 @@ jobs:
         with:
           bun-version-file: .bun-version
       - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
-      - name: Check Slides text fallback selection
+      - name: Check the emoji family and script used by the bundled font cascade
         working-directory: .craft-work/deckcraft
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          for p in [Path('crates/fonts/build.rs'),*Path('crates/fonts/src').rglob('*.rs'),*Path('crates/render/src').rglob('*.rs')]:
+          for p in [Path('crates/fonts/src/fallback.rs'),Path('crates/fonts/build.rs')]:
            for n,l in enumerate(p.read_text().splitlines(),1):
-            if not l.strip().startswith('//') and re.search(r'fallback|is_cjk|is_japan|has_glyph|glyph_index|is_emoji|CRAFT_FONTS|CraftFont \{|supports_char|text_families|japanese_faces',l,re.I):print('SITE',p,n,repr(l)[:194])
+            if not l.strip().startswith('//') and ((p.name=='fallback.rs' and (127<=n<=174 or 'Emoji' in l or 'Zsy' in l)) or (p.name=='build.rs' and 52<=n<=62)):print('SITE',p,n,repr(l)[:198])
           PY
