@@ -1,33 +1,131 @@
-name: Check hosted interfaces
+name: Editor web checks
 on:
   push:
     branches: [lane/cx-editors]
     paths: [.github/workflows/web-proof.yml]
 permissions:
   contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.99.1
+  CARGO_TERM_COLOR: never
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  EDITOR_ID: gridcraft
+  TRUNK_VERSION: 0.21.14
+  CARGO_ABOUT_VERSION: 0.9.3
+
 jobs:
-  identify:
+  prepare:
+    name: pins and patches
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun scripts/craft/prepare.ts verify
+      - run: bun test scripts/craft/japanese.test.ts
+
+  web:
     strategy:
       fail-fast: false
       matrix:
         editor: [lightcraft]
+    env:
+      EDITOR_ID: ${{ matrix.editor }}
+    name: web (Trunk) · ${{ matrix.editor }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
-      - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
-      - name: Find the browser language hooks used before opening the library
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch; the version is RUST_TOOLCHAIN
+        with:
+          # Photo's source asks for the newer one.
+          toolchain: ${{ env.EDITOR_ID == 'photocraft' && '1.100.0' || env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+      - name: The pinned sources, patched
+        run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      - name: Trunk
+        if: ${{ !contains(fromJSON('["lightcraft", "filmcraft", "effectcraft"]'), env.EDITOR_ID) }}
+        run: cargo install trunk --locked --version "$TRUNK_VERSION"
+      - name: cargo-about
+        run: cargo install cargo-about --locked --features cli --version "$CARGO_ABOUT_VERSION"
+      - name: The web build
+        if: ${{ !contains(fromJSON('["lightcraft", "filmcraft", "effectcraft"]'), env.EDITOR_ID) }}
+        working-directory: .craft-work/${{ env.EDITOR_ID }}/apps/${{ env.EDITOR_ID }}-web
+        run: trunk build --release --dist "$RUNNER_TEMP/dist"
+      # LightCraft has no Trunk build: upstream's releases run `cargo xtask web` (wasm-bindgen CLI at the lock's
+      # version, the Chinese face beside the wasm), which is what MOSS ships for it too.
+      - name: The web build (LightCraft's xtask)
+        if: env.EDITOR_ID == 'lightcraft'
         working-directory: .craft-work/lightcraft
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          web=Path('apps/lightcraft-web/src/web.rs').read_text().splitlines()
-          start=next(i for i,s in enumerate(web) if s.startswith('fn install_browser_language()'))
-          for n,line in enumerate(web,1):
-            if (start<n<=start+25 or 'install_browser_language();' in line or 'get_element_by_id' in line or 'let canvas = window()' in line) and line.strip() and not line.strip().startswith('//'):
-              print('LOCALE',n,repr(line)[:170])
-          PY
+          set -euo pipefail
+          cargo install wasm-bindgen-cli --locked --version 0.2.129
+          cargo xtask web
+      # Film's and Effects' releases are their own xtask's too, with no Chinese face beside them.
+      - name: The web build (Film's and Effects' xtask)
+        if: env.EDITOR_ID == 'filmcraft' || env.EDITOR_ID == 'effectcraft'
+        working-directory: .craft-work/${{ env.EDITOR_ID }}
+        run: |
+          set -euo pipefail
+          cargo install wasm-bindgen-cli --locked --version 0.2.129
+          cargo xtask web
+      - name: What MOSS ships of it, and its size
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
+          dist="$RUNNER_TEMP/dist"
+          if [ "$EDITOR_ID" = lightcraft ]; then dist="$PWD/.craft-work/lightcraft/target/web-site"; fi
+          case "$EDITOR_ID" in filmcraft|effectcraft) dist="$PWD/.craft-work/$EDITOR_ID/target/web/dist" ;; esac
+          bun scripts/craft/stage-web.ts --editor "$EDITOR_ID" --dist "$dist" --src ".craft-work/$EDITOR_ID" --out "$out"
+          ls -la "$out"
+          echo "unzipped bytes: $(du -sb "$out" | cut -f1)"
+          cat "$out/moss-editor.json"
+      - name: Third-party notices (every crate compiled in; a licence not accepted fails the build)
+        run: |
+          set -euo pipefail
+          cargo about generate --locked --fail -c vendor/craft/release/about.toml --target wasm32-unknown-unknown \
+            -m ".craft-work/$EDITOR_ID/apps/$EDITOR_ID-web/Cargo.toml" -o "$RUNNER_TEMP/out/craft-$EDITOR_ID-web/NOTICE-THIRD-PARTY.txt" vendor/craft/release/about.hbs
+          grep -c '^== ' "$RUNNER_TEMP/out/craft-$EDITOR_ID-web/NOTICE-THIRD-PARTY.txt"
+          if [ "$EDITOR_ID" = figcraft ]; then
+            dir="$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
+            grep -Fx 'This software is based in part on the work of the Independent JPEG Group.' "$dir/MOSS-NOTICE.txt"
+            grep -F '(IJG)' "$dir/NOTICE-THIRD-PARTY.txt"
+            grep -F 'jpeg-encoder 0.7.1' "$dir/NOTICE-THIRD-PARTY.txt"
+          fi
+      - name: Names out
+        run: bun scripts/craft/names.ts "$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
+      - name: Every file's SHA-256 (for a build file's ci-artifact entry)
+        run: bun scripts/craft/digests.ts "$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
+      - name: Pictures of the staged editor
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pictures" --no-save playwright@1.63.0
+          "$RUNNER_TEMP/pictures/node_modules/.bin/playwright" install --with-deps chromium
+          case "$EDITOR_ID" in gridcraft|wordcraft|photocraft) node scripts/craft/editor-pictures.mjs ;; esac
+          node scripts/craft/panel-walk.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.editor }}
+          path: |
+            ${{ runner.temp }}/pictures/*.png
+            ${{ runner.temp }}/pictures/*-walk.json
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: craft-${{ env.EDITOR_ID }}-web
+          path: ${{ runner.temp }}/out/craft-${{ env.EDITOR_ID }}-web
+          retention-days: 7
+          if-no-files-found: error
