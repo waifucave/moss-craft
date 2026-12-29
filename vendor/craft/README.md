@@ -572,6 +572,9 @@ Video (`filmcraft/patches/0004-quiet.patch`) and Motion (`effectcraft/patches/00
 | Export | The black button: Video's small export card, with every setting in the name's menu; Motion's card with a video, a moving picture, a picture of this moment and the render queue |
 | Home (Motion) | More, "Start page" |
 
+Video's `filmcraft/patches/0005-wrap-panel-status.patch` measures messages against the room left by a running job in
+`crates/ui-egui/src/quiet.rs` and wraps long ones within the panel. The narrow-panel row in `quiet_tests.rs` checks the message height and right edge.
+
 ## What ships, and the credit
 
 The web build keeps only what the page needs: the glue module, the wasm, `index.html`, and MOSS's `moss-boot.js` and

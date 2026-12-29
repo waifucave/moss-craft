@@ -303,7 +303,8 @@
         "0001-names-out.patch": "51740a0a5d286c96119f69ff12011c8f4ada2366321777779a8c280f1e2e800d",
         "0002-moss-icons.patch": "6f048d510d1ae12d78418541a7566d50174a374ad67f6d4277e267759ce9f839",
         "0003-moss-symbols.patch": "d42cec88edc45ecdbff1e13b927bdbc75078ebb7a1ab2be841c9e390a7af9f83",
-        "0004-quiet.patch": "d9143bc94b0ed89da37683a3cef46ad8c9eb4b9ba2c070a7a892bd6e80578d10"
+        "0004-quiet.patch": "d9143bc94b0ed89da37683a3cef46ad8c9eb4b9ba2c070a7a892bd6e80578d10",
+        "0005-wrap-panel-status.patch": "6f903ed7efbc5d017670032eda59b46c042343dc1c8ffd65eda91abf9488aedb"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",
