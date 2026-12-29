@@ -589,6 +589,25 @@ Photo library's `0019-browser-export-writer.patch` routes completed file exports
 `lightcraft:save` event when embedded and through a download only when standalone. The web app registers it in `apps/lightcraft-web/src/web.rs` and the engine uses it in
 `crates/engine/src/export/place.rs`. Native writes keep their existing staging and rename behavior.
 
+### Japanese text in hosted editors
+
+Documents (0006), Photo (0013) and Sheets (0012) register the pinned Noto Sans JP font in their web font tables.
+Motion (0005) registers the same file for text and UI fallback. Each asset comes from Google Fonts at its pinned
+commit, checked by its git blob identifier, with OFL-NotoSansJP.txt beside the staged web output. The full font is
+used for arbitrary document contents. Design (0008) includes the regular BIZ UDPGothic Japanese face from its
+pinned craft-fonts manifest. Slides, PDF, Vector, Video and Photo library already include this OFL face.
+
+### Checking a staged panel
+
+`bun test scripts/craft/japanese.test.ts` checks the Japanese face and licence selection for each web target.
+For a hosted walk, use the staged directory `$RUNNER_TEMP/out/craft-$EDITOR_ID-web` produced by
+`stage-web.ts`. After the same Playwright and Chromium setup as the browser pictures job, run
+`node scripts/craft/panel-walk.mjs` from the repository root. The script starts a loopback page, loads that
+build and puts PNGs and a JSON record under `$RUNNER_TEMP/pictures`. The test uses generated content.
+It requires the Photo library's two PDF commands to deliver page save events. Documents saves and
+reopens Japanese DOCX, ODT, RTF and text files, then checks the text again. Review the pictures for missing glyphs.
+A command recorded as returned still needs its effect checked.
+
 ## What ships, and the credit
 
 The web build keeps only what the page needs: the glue module, the wasm, `index.html`, and MOSS's `moss-boot.js` and
@@ -602,11 +621,3 @@ update endpoints anywhere but those licence and notice files.
 
 Write it as a patch against the pinned commit (`git diff` in a checkout at that commit), name it `NNNN-what.patch` in
 the editor's (or `libs/`) `patches` folder, put its SHA-256 in `pins.json`, and record it in this file.
-
-### Japanese text in hosted editors
-
-Documents (0006), Photo (0013) and Sheets (0012) register the pinned Noto Sans JP font in their web font tables.
-Motion (0005) registers the same file for text and UI fallback. Each asset comes from Google Fonts at its pinned
-commit, checked by its git blob identifier, with OFL-NotoSansJP.txt beside the staged web output. The full font is
-used for arbitrary document contents. Design (0008) includes the regular BIZ UDPGothic Japanese face from its
-pinned craft-fonts manifest. Slides, PDF, Vector, Video and Photo library already include this OFL face.
