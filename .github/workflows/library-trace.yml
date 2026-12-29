@@ -1,0 +1,51 @@
+name: Check hosted interfaces
+on:
+  push:
+    branches: [lane/cx-editors]
+    paths: [.github/workflows/library-trace.yml]
+permissions:
+  contents: read
+jobs:
+  identify:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [wordcraft, photocraft, effectcraft, figcraft, gridcraft, deckcraft, filmcraft]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
+      - name: Identify the font selection and browser export interfaces
+        working-directory: .craft-work/${{ matrix.editor }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path.cwd()
+          ed=root.name
+          for p in (root.parent/'craft-fonts/fonts').glob('*manifest*.txt'):
+            for line in p.read_text().splitlines():
+              if re.search(r'BIZ UDPGothic|Noto Sans JP|Noto Sans CJK JP',line):print('FACE',line[:170])
+          targets={
+            'effectcraft':{'crates/text/src/fonts.rs':(330,448),'crates/ui-egui/src/theme.rs':(423,464)},
+            'gridcraft':{'crates/ui-egui/src/craft_fonts_policy.rs':(15,48),'crates/ui-egui/build.rs':(66,133)},
+            'wordcraft':{'crates/fonts/build.rs':(50,65)},
+            'photocraft':{'crates/text/build.rs':(66,85)},
+            'figcraft':{'crates/text/build.rs':(26,35)},
+          }
+          for filename,(a,b) in targets.get(ed,{}).items():
+            for n,l in enumerate(Path(filename).read_text().splitlines(),1):
+              if a<=n<=b and l.strip() and not l.strip().startswith('//'):print('ANCHOR',filename,n,repr(l)[:198])
+          for p in root.glob('**/*.rs'):
+            path=str(p.relative_to(root))
+            if 'tests' in path or 'target' in path or not path.startswith(('crates/','apps/')):continue
+            if not path.startswith('crates/') or '/test' in path: continue
+            for n,l in enumerate(p.read_text().splitlines(),1):
+              if (ed=='effectcraft' and ('INTER_REGULAR' in l or 'NOTO_SERIF_REGULAR' in l or 'BIZ UDP' in l or 'FaceData::Bundled' in l)) or (ed=='deckcraft' and ('Click to add title' in l or 'Click to add subtitle' in l or '"Title Slide"' in l)) or (ed=='filmcraft' and ('not available right now' in l or 'nothing to redo' in l)) or (ed=='photocraft' and 'CRAFT_FONTS' in l and '//' not in l) or (ed=='wordcraft' and 'japanese_fonts(' in l):
+                print('ANCHOR',path,n,repr(l)[:198])
+          PY
