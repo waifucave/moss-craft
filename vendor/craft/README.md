@@ -582,6 +582,10 @@ the language of the host canvas or browser. Document text, media names and comma
 Photo library's `lightcraft/patches/0018-zoom-label-width.patch` changes the footer in `crates/ui-egui/src/quiet.rs`.
 It measures the translated zoom label before placing the two zoom controls and uses a Japanese photo count in Japanese panels.
 
+Photo library's `0019-browser-export-writer.patch` routes completed file exports in the web build through the page's
+download handler. The web app registers it in `apps/lightcraft-web/src/web.rs` and the engine uses it in
+`crates/engine/src/export/place.rs`. Native writes keep their existing staging and rename behavior.
+
 ## What ships, and the credit
 
 The web build keeps only what the page needs: the glue module, the wasm, `index.html`, and MOSS's `moss-boot.js` and

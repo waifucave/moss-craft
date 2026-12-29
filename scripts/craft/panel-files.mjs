@@ -82,6 +82,9 @@ export async function inspectFiles(page,id,row,paint) {
       if (b)window.walkFiles.set(e.detail.name||"file",new Uint8Array(b));
     });
   },id);
+  const downloads=[];
+  const onDownload=download=>downloads.push(download);
+  page.on("download",onDownload);
   for(const [name,format,params] of jobs) {
     const proof=await page.evaluate(async ({id,name,params})=>{
       const a=window[id];
@@ -106,10 +109,25 @@ export async function inspectFiles(page,id,row,paint) {
       if(b.length<12000000)for(let i=0;i<b.length;i+=32000)text+=String.fromCharCode(...b.subarray(i,i+32000));
       return {filename,bytes:b.length,data:btoa(text)};
     });
+    if (id==="lightcraft" && name==="export.contactSheet" && !result.data && downloads.length) {
+      const file=downloads.at(-1);
+      const bytes=readFileSync(await file.path());
+      result.data=bytes.toString("base64");
+      result.bytes=bytes.length;
+      result.filename=file.suggestedFilename();
+    }
     const data=result.data;
     delete result.data;
     const record={name,format,...proof,...result,structure:data?check(Buffer.from(data,"base64")):"no bytes"};
     row.formats.push(record);
+    if(id==="lightcraft" && name==="export.contactSheet") {
+      console.log("Photo library contact sheet",record);
+      assert.equal(record.ok,true);
+      assert.equal(record.filename,params.path);
+      assert.equal(record.structure,"PDF");
+      const alive=await page.evaluate(async()=>JSON.parse(await window.lightcraft.command("engine.commands","{}")));
+      assert.ok((alive.commands??alive).length>0,"the library keeps answering after the export");
+    }
     if(id==="deckcraft"&&name==="file.saveBytes"&&data){
       record.reopen=await page.evaluate(async ({data,format})=>{
         const out=[];
@@ -122,6 +140,7 @@ export async function inspectFiles(page,id,row,paint) {
     }
     await page.keyboard.press("Escape");
   }
+  page.off('download',onDownload);
 }
 
 export async function walkActions(page,id,row,paint,phase) {
