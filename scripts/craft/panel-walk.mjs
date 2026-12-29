@@ -11,6 +11,9 @@ const out = join(process.env.RUNNER_TEMP, "pictures");
 const dist = join(process.env.RUNNER_TEMP, "out", `craft-${id}-web`);
 const { chromium } = createRequire(join(out, "package.json"))("playwright");
 const files = JSON.parse(readFileSync(join(dist, "moss-editor.json"), "utf8"));
+const html = readFileSync(join(dist,"index.html"),"utf8");
+const canvasId = html.match(/<canvas\b[^>]*\bid=["']([\w-]+)["']/i)?.[1] ?? id+"_canvas";
+console.log(id,"host canvas",canvasId);
 const width = 1100;
 const height = 698;
 // Serve the large wasm files as streams, outside the browser automation channel.
@@ -20,7 +23,7 @@ const server = createServer((request, response) => {
   if (route === "/") {
     response.writeHead(200, { ...headers, "Content-Type": "text/html" });
     return response.end(`<!doctype html><style>body{margin:0}canvas{display:block;width:100vw;height:100vh;outline:none}</style>
-      <canvas id="${id}_canvas" data-host="page" data-chrome="none" data-author="Reader" tabindex="0"></canvas>`);
+      <canvas id="${canvasId}" data-command-key="Ctrl" data-control="true" data-host="page" data-chrome="none" data-author="Reader" tabindex="0"></canvas>`);
   }
   const path = resolve(dist, route.slice(1));
   const stat = path.startsWith(dist + sep) && statSync(path, { throwIfNoEntry: false });
@@ -43,7 +46,7 @@ try {
     records.push(row);
     page.on("pageerror", e => row.errors.push(e.message.slice(0, 180)));
     await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await page.goto(origin);
+    await page.goto(origin+"/?webgl&control");
     const paint = () => page.evaluate(async () => {
       for (let i=0;i<8;i++) await new Promise(requestAnimationFrame);
     });
@@ -69,11 +72,21 @@ try {
         const mod = await import("/"+files.glue);
         await mod.default({module_or_path:new URL(files.wasm,location.href).href});
         if (["filmcraft","effectcraft"].includes(id)) await mod.start(c.id);
+        if (id==="lightcraft") {
+          const font=await fetch("/lightcraft_zh_hans.otf");
+          await mod.start(new Uint8Array(await font.arrayBuffer()));
+          window.lightcraft={command:mod.command,commands:()=>mod.command("engine.commands","{}")};
+        }
+        if (id==="effectcraft" && !window[id]) {
+          const request=(method,params)=>mod.request(method,JSON.stringify(params));
+          window[id]={request,commands:()=>request("engine.commands",{}),execute:(command,params)=>request("engine.execute",{command,params})};
+        }
         return Object.keys(mod).filter(k=>!k.startsWith("_")).slice(0,30);
       },{id,files});
       await page.waitForFunction(()=>document.querySelector("canvas[data-quiet],canvas[data-ready]"),undefined,{timeout:30000});
       await page.evaluate(({id,theme,appearance})=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":theme",{detail:{theme,appearance}})),{id,theme,appearance});
       await shot("start");
+      if (row.states.start===null) console.log(id,"no panel state",await page.evaluate(()=>[document.querySelector("canvas").id, Object.keys(window).filter(k=>k.toLowerCase().includes("craft"))]));
       const command = async (name,params={}) => {
         const result = await page.evaluate(async ({name,params,id})=>{
           const a=window[id];
@@ -104,16 +117,83 @@ try {
             const raw=json(await (a.uiInspect?a.uiInspect():a.request?.("ui.inspect",{})));
             const data=raw?.result??raw;
             summary.keys=Object.keys(data??{});
+            summary.ui=Object.keys(data?.ui??{}).slice(0,30);
+            const controls=data?.elements??data?.ui?.elements??data?.ui?.controls??data?.ui;
+            const sample=Object.values(controls??{}).slice(0,2);
+            summary.controlShape=JSON.stringify(sample).slice(0,500);
             for(const [k,v] of Object.entries(data??{}))if(Array.isArray(v)&&v.length)summary.sample.push([k,v.length,Object.keys(v[0]??{}).slice(0,20)]);
             const cmd=json(await a.commands?.());
             const list=cmd?.result??cmd;
             const items=Array.isArray(list)?list:list?.commands;
             summary.catalog=items?.map(x=>typeof x==="string"?x:x.id??x.name).filter(Boolean);
             summary.commands=Object.keys(list??{}).slice(0,10);
+            summary.fileCommands=items?.filter(x=>/^(file|document|export|import)\./.test(x.id??x.name)&&/import|export|openBytes|saveBytes|language/.test(x.id??x.name)).map(x=>[x.id??x.name,String(JSON.stringify(x.params)).slice(0,210)]);
             summary.first=items?.length?Object.keys(items[0]??{}).slice(0,24):[];
           } catch {summary.error="inspect unavailable"}
           return summary;
         },id);
+      }
+      if(locale==="en-US" && appearance==="light"){
+        row.controls=[];
+        for (const phase of ["document","left","right"]) {
+          if(phase!=="document")await ask(phase);
+          const controls=await page.evaluate(async id=>{
+            const a=window[id];
+            if(!a?.uiInspect&&!a?.request)return [];
+            let resp;
+            try{resp=await(a.uiInspect?a.uiInspect():a.request("ui.inspect",{}));}catch{return []}
+            if(typeof resp==="string")resp=JSON.parse(resp);
+            const items=[];
+            function visit(node,path,depth){
+              if(depth>6||!node||typeof node!=="object")return;
+              const r=node.rect;
+              const name=node.id??node.command??path;
+              if(Array.isArray(r)&&r.length===4&&typeof name==="string"&&node.enabled!==false)items.push({name,r,role:node.role??node.kind});
+              else for(const [key,value] of Object.entries(node))visit(value,key,depth+1);
+            }
+            visit(resp?.result??resp,"",0);
+            return items;
+          },id);
+          row.controls.push({phase,controls});
+          if(phase!=="document")await ask(phase);
+        }
+        row.pressed=[];
+        for (const {name,r} of row.controls[0].controls) {
+          const [x,y,w,h]=r;
+          if(!/^(quiet\.|bar\.|tool\.|menu\.|home\.|view\.|insert\.|format\.|edit\.(undo|redo)$)/.test(name)||!/^[a-zA-Z0-9._-]+$/.test(name))continue;
+          if(![x,y,w,h].every(Number.isFinite)||w<4||h<4||w>180||h>65||x<0||y<0||x+w>width||y+h>height)continue;
+          if(/online|account|quit|publish|send|close|delete|exit|share|external|url|print/i.test(name))continue;
+          await page.mouse.click(x+w/2,y+h/2);
+          row.pressed.push(name);
+          await key("Escape");
+        }
+        await page.locator("canvas").first().focus();
+        for(const k of ["Control+a","Escape","Control+z","Control+y","Control+s","Control+Shift+s","Escape"])await key(k);
+        const exportsById={gridcraft:["file.saveBytes","file.exportPdf","file.exportCsv","file.exportHtml"],wordcraft:["file.exportPdf","file.exportPng"],deckcraft:["file.saveBytes","file.export"],vectorcraft:["file.export.svg","file.export.png","file.export.pdf"],filmcraft:["file.exportEdl","file.exportOtio","file.exportFcp7Xml","file.exportFcpxml"]};
+        row.exports=[];
+        for (const name of exportsById[id]??[]) {
+          const proof=await page.evaluate(async ({name,id})=>{
+            try{
+              const api=window[id];
+              let reply=await api.execute(name,{});
+              if(typeof reply==="string") reply=JSON.parse(reply);
+              const o=reply?.result??reply;
+              const s=o?.base64??o?.data??o?.bytes;
+              const meta={name,ok:reply?.ok!==false,keys:Object.keys(o??{}).slice(0,15)};
+              if(typeof s==="string" && s.length>8){
+                const bytes=atob(s);
+                meta.size=bytes.length;
+                meta.prefix=Array.from(bytes.slice(0,8),c=>c.charCodeAt(0));
+                if(bytes.startsWith("PK"))meta.central=bytes.includes("PK\x05\x06");
+                if(bytes.startsWith("%PDF"))meta.trailer=bytes.endsWith("%%EOF")||bytes.trimEnd().endsWith("%%EOF");
+                if(bytes.slice(1,4)==="PNG")meta.trailer=bytes.includes("IEND");
+              }
+              return meta;
+            }catch(e){return {name,ok:false,error:String(e).slice(0,140)}}
+          },{name,id});
+          row.exports.push(proof);
+          await key("Escape");
+        }
       }
       await ask("left");
       await shot("left");
