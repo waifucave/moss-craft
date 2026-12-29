@@ -1,5 +1,5 @@
 // Exercise the staged web build as a page host. Only the editor canvas is in the pictures.
-import { inspectFiles, walkActions, pressBar } from "./panel-files.mjs";
+import { inspectFiles, walkActions, pressBar, reopenJapaneseDocuments } from "./panel-files.mjs";
 import { once } from "node:events";
 import { writeFileSync, createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -161,6 +161,7 @@ try {
         }
         if (id === "effectcraft") await command("layer.newText", {text:"春の予定"});
         await shot("japanese");
+        if (id === "wordcraft") await reopenJapaneseDocuments(page, row, shot);
       }
       if(locale==="en-US"&&appearance==="light"){
         await inspectFiles(page,id,row,paint);

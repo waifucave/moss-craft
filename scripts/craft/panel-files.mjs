@@ -231,3 +231,45 @@ export async function pressBar(page,id,row,paint,phase) {
     await paint();
   }
 }
+
+/** Send each saved document back through the same page event used by the host.
+ * Clear the old contents first so an ignored open cannot pass as a good import. */
+export async function reopenJapaneseDocuments(page, row, shot) {
+  row.documents = [];
+  for (const format of ["docx", "odt", "rtf", "txt"]) {
+    const result = await page.evaluate(async format => {
+      const canvas = document.querySelector("canvas");
+      const execute = (command, args) => window.wordcraft.execute(command, args);
+      const paint = async () => {
+        for (let i = 0; i < 18; i++) await new Promise(requestAnimationFrame);
+      };
+      const save = async type => {
+        let bytes;
+        const capture = event => {
+          if (event.detail?.bytes) bytes = new Uint8Array(event.detail.bytes);
+        };
+        canvas.addEventListener("wordcraft:save", capture);
+        try {
+          await execute("file.saveAs", { path: "原稿." + type, format: type });
+          await paint();
+          if (!bytes?.length) throw new Error("Missing wordcraft:save for " + type);
+          return bytes;
+        } finally {
+          canvas.removeEventListener("wordcraft:save", capture);
+        }
+      };
+      await execute("document.setText", { text: "春の予定　東京の森と山　あいうえお　カタカナ" });
+      const bytes = await save(format);
+      await execute("document.setText", { text: "Before" });
+      const name = "資料🌸." + format;
+      canvas.dispatchEvent(new CustomEvent("wordcraft:open", { detail: { name, bytes: bytes.buffer } }));
+      await paint();
+      const text = new TextDecoder().decode(await save("txt"));
+      return { format, size: bytes.length, restored: ["春の予定", "東京の森と山", "あいうえお", "カタカナ"].every(s => text.includes(s)) };
+    }, format);
+    row.documents.push(result);
+    console.log("Japanese document reopen", result);
+    await shot("open-" + format);
+  }
+  for (const result of row.documents) assert.ok(result.restored, result.format);
+}
