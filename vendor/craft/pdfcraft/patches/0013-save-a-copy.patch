@@ -1,22 +1,7 @@
 diff --git a/apps/pdfcraft-web/src/main.rs b/apps/pdfcraft-web/src/main.rs
-index 3e72ff3..1d00df8 100644
+index 3e72ff3..841ea57 100644
 --- a/apps/pdfcraft-web/src/main.rs
 +++ b/apps/pdfcraft-web/src/main.rs
-@@ -8,11 +8,11 @@
- #[cfg(any(target_arch = "wasm32", test))]
- mod api;
- #[cfg(target_arch = "wasm32")]
--#[path = "moss_symbols.rs"]
--mod moss_symbols;
--#[cfg(target_arch = "wasm32")]
- #[path = "moss_quiet_web.rs"]
- mod moss_quiet_web;
-+#[cfg(target_arch = "wasm32")]
-+#[path = "moss_symbols.rs"]
-+mod moss_symbols;
- 
- #[cfg(target_arch = "wasm32")]
- fn main() {
 @@ -104,6 +104,7 @@ fn main() {
                          }
                          bridge.listen(opens.clone(), cc.egui_ctx.clone());
@@ -25,21 +10,7 @@ index 3e72ff3..1d00df8 100644
                          app.host_dirty = Some(bridge.dirty_fn());
                          bridge.post_ready();
                      } else if query_param("host").as_deref() == Some("parent") {
-@@ -183,7 +184,12 @@ fn install_runtime(cc: &eframe::CreationContext<'_>, lang: pdfcraft_ui_egui::i18
-     let ctx = cc.egui_ctx.clone();
-     let system = craft::ui::runtime::env::SystemReader::start(move || ctx.request_repaint());
-     // MOSS: in a web page the system is the browser's to say; the shortcuts are written and heard as it has them.
--    let shell = ShellInfo::current().os(if matches!(cc.egui_ctx.os(), eframe::egui::os::OperatingSystem::Mac | eframe::egui::os::OperatingSystem::IOS) { craft::host::target::Os::Mac } else { craft::host::target::Os::current() });
-+    let shell =
-+        ShellInfo::current().os(if matches!(cc.egui_ctx.os(), eframe::egui::os::OperatingSystem::Mac | eframe::egui::os::OperatingSystem::IOS) {
-+            craft::host::target::Os::Mac
-+        } else {
-+            craft::host::target::Os::current()
-+        });
-     let spec = InstallSpec::new(shell, std::sync::Arc::new(craft::window::system::SystemWindows)).system(system);
-     craft::ui::shell::embed::install(&cc.egui_ctx, spec, &pdfcraft_ui_egui::fonts::ui_fonts(lang))
-         .map(drop)
-@@ -292,6 +298,12 @@ mod host {
+@@ -292,6 +293,12 @@ mod host {
              Box::new(move |name, bytes, save_as| host.post_save(name, bytes, None, save_as))
          }
  
