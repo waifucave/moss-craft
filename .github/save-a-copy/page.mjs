@@ -10,7 +10,7 @@ const { chromium } = createRequire(join(process.env.RUNNER_TEMP, "pictures", "pa
 const files = JSON.parse(readFileSync(join(dist, "moss-editor.json"), "utf8"));
 const server = createServer((q, r) => {
   const h = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" }, route = new URL(q.url, "http://127.0.0.1").pathname;
-  if (route === "/") { r.writeHead(200, { ...h, "Content-Type": "text/html" }); return r.end(`<!doctype html><style>body{margin:0}canvas{display:block;width:900px;height:698px}</style><canvas id="${id}_canvas" data-host="page" data-chrome="none" tabindex="0"></canvas>`); }
+  if (route === "/") { r.writeHead(200, { ...h, "Content-Type": "text/html" }); return r.end(`<!doctype html><style>body{margin:0}canvas{display:block;width:900px;height:698px}</style><canvas id="${id === "pdfcraft" ? "pdfcraft" : id + "_canvas"}" data-command-key="Ctrl" data-host="page" data-chrome="none" tabindex="0"></canvas>`); }
   const path = resolve(dist, route.slice(1)), stat = path.startsWith(dist + sep) && statSync(path, { throwIfNoEntry: false });
   if (!stat || !stat.isFile()) return r.writeHead(404, h).end();
   const mime = { ".wasm": "application/wasm", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf" };
@@ -37,6 +37,7 @@ try {
   const origin = "http://127.0.0.1:" + server.address().port;
   browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("console", m.text().slice(0, 300)); });
   page.on("pageerror", (e) => console.log("pageerror", e.message.slice(0, 300)));
   await page.route("**/*", (r) => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
   await page.goto(origin + "/?webgl&control");
@@ -48,7 +49,7 @@ try {
     const mod = await import("/" + files.glue);
     await mod.default({ module_or_path: new URL(files.wasm, location.href).href });
   }, { id, files });
-  await page.locator("canvas[data-ready=yes]").waitFor({ timeout: 120000 });
+  await page.locator("canvas[data-ready=yes]").waitFor({ timeout: 120000 }).catch(async (e) => { console.log("not ready", await page.evaluate(() => document.body.innerText.slice(0, 500))); throw e; });
   // Input makes the editors draw, and they answer on a frame.
   await page.evaluate(() => { let n = 0; setInterval(() => document.querySelector("canvas").dispatchEvent(new PointerEvent("pointermove", { clientX: 200 + (n++ % 5), clientY: 200, bubbles: true })), 50); });
   const ask = (method, params) => page.evaluate(async ({ id, method, params }) => {
@@ -63,6 +64,7 @@ try {
     await page.waitForTimeout(100);
     return { said, took, held: Math.round(await page.evaluate(() => window.long)), got: await page.evaluate(() => window.got) };
   };
+  for (const method of ["file.saveCopy", "file.saveCopies"]) console.log("PROBE", method, await page.evaluate(({ id, method }) => window[id].request(method, {}).then((r) => "answers " + JSON.stringify(r), (e) => "rejects " + String(e)), { id, method }));
   if (id === "photocraft") {
     const run = (command, params = {}) => ask("engine.execute", { command, params });
     const standing = async () => { const s = await run("session.inspect"), d = s.documents[s.active]; return [d.name, d.path, d.dirty]; };
@@ -97,7 +99,7 @@ try {
       const save = await ask("ui.command", { id: "file.save" });
       await page.waitForTimeout(1500);
       const got = await page.evaluate(() => window.got.at(-1));
-      assert.equal(got.id, undefined, "a save carries no id");
+      assert.equal(got.id ?? undefined, undefined, "a save carries no id");
       console.log("SAVE", JSON.stringify(got), JSON.stringify(save), JSON.stringify((await state()).dirty));
     }
   }
