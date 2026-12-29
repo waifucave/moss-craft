@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [wordcraft, lightcraft, photocraft, effectcraft, figcraft, gridcraft, deckcraft, filmcraft, vectorcraft, pdfcraft]
+        editor: [wordcraft, photocraft, effectcraft, figcraft, gridcraft, deckcraft, filmcraft]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -31,11 +31,21 @@ jobs:
           for p in (root.parent/'craft-fonts/fonts').glob('*manifest*.txt'):
             for line in p.read_text().splitlines():
               if re.search(r'BIZ UDPGothic|Noto Sans JP|Noto Sans CJK JP',line):print('FACE',line[:170])
+          targets={
+            'wordcraft':{'crates/fonts/build.rs':(48,74),'crates/ui-egui/src/app/fonts.rs':(178,208)},
+            'photocraft':{'crates/text/build.rs':(25,90)},
+            'effectcraft':{'crates/text/src/fonts.rs':(16,190)},
+            'figcraft':{'crates/text/build.rs':(155,205)},
+            'gridcraft':{'crates/ui-egui/src/craft_fonts_policy.rs':(27,65),'crates/pdf/build.rs':(33,63)},
+          }
+          for filename,(a,b) in targets.get(ed,{}).items():
+            for n,l in enumerate(Path(filename).read_text().splitlines(),1):
+              if a<=n<=b and l.strip() and not l.strip().startswith('//'):print('ANCHOR',filename,n,repr(l)[:198])
           for p in root.glob('**/*.rs'):
             path=str(p.relative_to(root))
             if 'tests' in path or 'target' in path or not path.startswith(('crates/','apps/')):continue
-            if (not 'font' in path and not 'text' in path and 'build.rs' not in path and not 'web/src/web.rs' in path):continue
+            if not ('ui-egui' in path or 'text/' in path or 'web/src' in path):continue
             for n,l in enumerate(p.read_text().splitlines(),1):
-              if (ed=='lightcraft' and 'lightcraft-web/src/web.rs' in path and (232<=n<=260 or 'bridge:' in l or 'services(' in l)) or (len(l)<220 and re.search(r'BIZ UDP|BIZUDP|Noto Sans JP|NotoSansJP|Jpan|Japanese|Japanese|Geor"|Arab"|Hans"|CJK|cjk|embedded_faces|web_faces|CRAFT_FONTS|include_bytes!.*(ttf|otf)',l) and ('build.rs' in path or 'font' in path or 'text' in path)):
-                print("SITE",path,n,l.strip()[:182])
+              if (ed in ['photocraft','effectcraft'] and ('font_data.insert' in l or 'impl FontBook' in l or 'fallback_families' in l or 'INTER_REGULAR,' in l or 'fn builtin' in l or 'fn bundled' in l)) or (ed=='deckcraft' and ('Click to add title' in l or '"Title Slide"' in l)) or (ed=='filmcraft' and ('not available right now' in l or 'nothing to redo' in l)):
+                print('ANCHOR',path,n,repr(l)[:175])
           PY
