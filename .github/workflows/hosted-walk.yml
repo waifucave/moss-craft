@@ -2,6 +2,12 @@ name: Hosted panel walk
 on:
   push:
     branches: [lane/cx-editors]
+    # The independent Photo library diagnostic has its own Linux job.
+    paths-ignore:
+      - scripts/craft/library-trace.mjs
+      - .github/workflows/library-trace.yml
+      - .github/workflows/hosted-walk.yml
+      - .github/workflows/editor-walk.yml
 permissions:
   contents: read
   actions: read
