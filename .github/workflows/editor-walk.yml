@@ -1,0 +1,42 @@
+name: Panel tests
+on:
+  push:
+    branches: [lane/cx-editors]
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    name: Panel tests · ${{ matrix.editor }}
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [figcraft, vectorcraft, pdfcraft, lightcraft, deckcraft, filmcraft, effectcraft]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      EDITOR_ID: ${{ matrix.editor }}
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: 1.99.1
+      - name: The pinned sources, patched
+        run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      - name: Native test libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev libudev-dev libssl-dev libgl-dev libxdo-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - name: Panel layouts and controls
+        working-directory: .craft-work/${{ matrix.editor }}
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path crates/ui-egui/Cargo.toml --lib quiet | tee "$RUNNER_TEMP/layout"
+          grep -qE 'test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/layout"
