@@ -599,3 +599,11 @@ update endpoints anywhere but those licence and notice files.
 
 Write it as a patch against the pinned commit (`git diff` in a checkout at that commit), name it `NNNN-what.patch` in
 the editor's (or `libs/`) `patches` folder, put its SHA-256 in `pins.json`, and record it in this file.
+
+### Japanese text in hosted editors
+
+Documents (0006), Photo (0013) and Sheets (0012) register the pinned Noto Sans JP font in their web font tables.
+Motion (0005) registers the same file for text and UI fallback. Each asset comes from Google Fonts at its pinned
+commit, checked by its git blob identifier, with OFL-NotoSansJP.txt beside the staged web output. The full font is
+used for arbitrary document contents. Design (0008) includes the regular BIZ UDPGothic Japanese face from its
+pinned craft-fonts manifest. Slides, PDF, Vector, Video and Photo library already include this OFL face.

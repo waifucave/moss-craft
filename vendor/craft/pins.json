@@ -72,7 +72,8 @@
         "0008-pdf-cell-faces.patch": "cd73587572e66ee21cebe749d90c31184a3a0aae0ba35b23bccba14fb9f0fb57",
         "0009-page-save-receipts.patch": "3ab819296400638e09239189b37aa1a6e773b2b3d901f8a310842cbcc5378909",
         "0010-preserve-pending-write.patch": "3903f7f076368fb11156f900987a73ade859bfbd10e68b986c54e8cb6e973263",
-        "0011-explicit-command.patch": "f452ee360235a4541eccf810b7ee36e7f97f748b33db63b13c96845612814075"
+        "0011-explicit-command.patch": "f452ee360235a4541eccf810b7ee36e7f97f748b33db63b13c96845612814075",
+        "0012-japanese-cell-face.patch": "d66a3dcbe72b6aa620fa80ad348d4571ca356079791121ad4017c32f98083bd5"
       },
       "assets": {
         "repo": "google/fonts",
@@ -115,11 +116,20 @@
             "blob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
             "repo": "storytold/craft-fonts",
             "commit": "37827adc41fd165f9a9234ac40f94dbad353aa69"
+          },
+          "crates/ui-egui/moss-fonts/NotoSansJP.ttf": {
+            "from": "ofl/notosansjp/NotoSansJP[wght].ttf",
+            "blob": "cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89"
+          },
+          "crates/ui-egui/moss-fonts/OFL-NotoSansJP.txt": {
+            "from": "ofl/notosansjp/OFL.txt",
+            "blob": "1c9f43281b8f216c5461fe9ac729afbade7724e4"
           }
         },
         "notices": {
           "OFL-Carlito.txt": "crates/ui-egui/moss-fonts/OFL.txt",
-          "OFL-inter.txt": "crates/ui-egui/moss-fonts/OFL-Inter.txt"
+          "OFL-inter.txt": "crates/ui-egui/moss-fonts/OFL-Inter.txt",
+          "OFL-NotoSansJP.txt": "crates/ui-egui/moss-fonts/OFL-NotoSansJP.txt"
         }
       }
     },
@@ -136,7 +146,8 @@
         "0004-text-ink-tests.patch": "9b6865d49f63d29e56ac90b5dcb9d22794ecb7ba1aa695c252e32069390556e1",
         "0005-moss-icons.patch": "0a89afeb425fa0950c33beed3cd7743df3a0fc1c02e2949caf4bc475bb218cb6",
         "0006-moss-symbols.patch": "7468a1ed173814622ac524648e551db7dfff78d31bcd6eca341b0df9189535d3",
-        "0007-quiet.patch": "1ffb7837837043b67294cd264fd3aa81885f1820196f64e24d16cc15a01f5800"
+        "0007-quiet.patch": "1ffb7837837043b67294cd264fd3aa81885f1820196f64e24d16cc15a01f5800",
+        "0008-japanese-text-face.patch": "f74845e3a99170cfb05c3bad4536bf05db7d4c1cda88fea52c1847a736b63075"
       },
       "craftFonts": true
     },
@@ -248,7 +259,8 @@
         "0002-moss-icons.patch": "fbcb0dc7b63bdcd504b6605156d9d2c4bc1152ca57e9a5970e46bc785cb653d0",
         "0003-moss-symbols.patch": "ebd46147acc5cd90f4a89f7e19d95002f3cfbe379cb810335bc0741d7330c51e",
         "0004-quiet.patch": "8b4c8590eaaa1f1874f73bdcc558dd7cec646cbd6c98c0bbc134bc1a202ec983",
-        "0005-comment-authors.patch": "26a2b330d186ccfbab94954d3cc2688033f3ba9b6f9381bc2ea8002b533d18c9"
+        "0005-comment-authors.patch": "26a2b330d186ccfbab94954d3cc2688033f3ba9b6f9381bc2ea8002b533d18c9",
+        "0006-japanese-document-face.patch": "602c72cdb0f4f246a7f8437fcfff9c9cb43ca2fe1024082bde124be42bac5203"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",
@@ -260,6 +272,23 @@
       "i18n": {
         "repo": "storytold/craft-i18n",
         "commit": "02f5956811881daad9ea25c87501671b1e140a97"
+      },
+      "assets": {
+        "repo": "google/fonts",
+        "commit": "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65",
+        "files": {
+          "crates/fonts/moss-fonts/NotoSansJP.ttf": {
+            "from": "ofl/notosansjp/NotoSansJP[wght].ttf",
+            "blob": "cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89"
+          },
+          "crates/fonts/moss-fonts/OFL-NotoSansJP.txt": {
+            "from": "ofl/notosansjp/OFL.txt",
+            "blob": "1c9f43281b8f216c5461fe9ac729afbade7724e4"
+          }
+        },
+        "notices": {
+          "OFL-NotoSansJP.txt": "crates/fonts/moss-fonts/OFL-NotoSansJP.txt"
+        }
       }
     },
     "deckcraft": {
@@ -333,7 +362,25 @@
         "0001-names-out.patch": "ac3a3f38a6e589c5b241f8bfd71a5430959301e02947ebb67eb77f8040eafd33",
         "0002-moss-icons.patch": "e266c3fbf022733bb543e7f03d4c4f21e36281d39ee6eb8dc1be957b0a97272f",
         "0003-moss-symbols.patch": "1f00b2af72f7c71004e6c1bf95348a877b3b8d49f41072890bb7b6746bad907e",
-        "0004-quiet.patch": "dd959700a9fadb3239fb46ebb936785df4d9a95c71eb729be8cf7d8796fcb2bb"
+        "0004-quiet.patch": "dd959700a9fadb3239fb46ebb936785df4d9a95c71eb729be8cf7d8796fcb2bb",
+        "0005-japanese-text-face.patch": "8650e6fb3fd25fa11f673c5c0757500d93ab75d592a6f985a4b4d3c93bdcee00"
+      },
+      "assets": {
+        "repo": "google/fonts",
+        "commit": "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65",
+        "files": {
+          "assets/moss-fonts/NotoSansJP.ttf": {
+            "from": "ofl/notosansjp/NotoSansJP[wght].ttf",
+            "blob": "cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89"
+          },
+          "assets/moss-fonts/OFL-NotoSansJP.txt": {
+            "from": "ofl/notosansjp/OFL.txt",
+            "blob": "1c9f43281b8f216c5461fe9ac729afbade7724e4"
+          }
+        },
+        "notices": {
+          "OFL-NotoSansJP.txt": "assets/moss-fonts/OFL-NotoSansJP.txt"
+        }
       }
     },
     "photocraft": {
@@ -366,7 +413,25 @@
         "0009-quiet-details.patch": "554f6c9510a6d0e4c7e080190c1413cc6e66617305b30be1322be22a674f3a0f",
         "0010-built-for-speed.patch": "87e956117135feadee9ed19ebd449249f71f0b10140e674c37157621a9451a48",
         "0011-brush-tip.patch": "53a073d4ea860b253594cf5a6dac6c44ceec4acea0d948800bba7f5982b685de",
-        "0012-editable-pdfs.patch": "16b2e2e89f6000e2d1484e6a67bb46c79c11ba3a609615eca19f5426ab59b5ff"
+        "0012-editable-pdfs.patch": "16b2e2e89f6000e2d1484e6a67bb46c79c11ba3a609615eca19f5426ab59b5ff",
+        "0013-japanese-text-face.patch": "55e4485b773969313913b2430e7cc24e693ab85c139601d66eb0f95ddc2f69df"
+      },
+      "assets": {
+        "repo": "google/fonts",
+        "commit": "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65",
+        "files": {
+          "crates/text/moss-fonts/NotoSansJP.ttf": {
+            "from": "ofl/notosansjp/NotoSansJP[wght].ttf",
+            "blob": "cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89"
+          },
+          "crates/text/moss-fonts/OFL-NotoSansJP.txt": {
+            "from": "ofl/notosansjp/OFL.txt",
+            "blob": "1c9f43281b8f216c5461fe9ac729afbade7724e4"
+          }
+        },
+        "notices": {
+          "OFL-NotoSansJP.txt": "crates/text/moss-fonts/OFL-NotoSansJP.txt"
+        }
       }
     }
   },

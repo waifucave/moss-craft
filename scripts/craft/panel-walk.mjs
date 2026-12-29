@@ -69,8 +69,9 @@ try {
       await paint();
     };
     try {
-      row.boot = await page.evaluate(async ({ id, files }) => {
+      row.boot = await page.evaluate(async ({ id, files, locale }) => {
         const c = document.querySelector("canvas");
+        c.lang = locale;
         c.addEventListener(id+":ready",()=>c.dataset.ready="yes");
         const mod = await import("/"+files.glue);
         await mod.default({module_or_path:new URL(files.wasm,location.href).href});
@@ -93,7 +94,7 @@ try {
           window[id]={request,commands:()=>request("engine.commands",{}),execute:(command,params)=>request("engine.execute",{command,params})};
         }
         return Object.keys(mod).filter(k=>!k.startsWith("_")).slice(0,30);
-      },{id,files});
+      },{id,files,locale});
       await page.waitForFunction(()=>document.querySelector("canvas[data-quiet],canvas[data-ready]"),undefined,{timeout:30000});
       await page.evaluate(({id,theme,appearance})=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":theme",{detail:{theme,appearance}})),{id,theme,appearance});
       await shot("start");
@@ -146,6 +147,20 @@ try {
         await paint();
       }
       if(locale==="ja-JP"&&id==="gridcraft")await command("app.language.japanese");
+      if (locale === "ja-JP") {
+        if (id === "wordcraft") {
+          await command("document.setText", {text:"春の予定　東京の森と山　あいうえお　カタカナ"});
+          assert.equal(row.actions.at(-1)[1], "returned");
+        }
+        if (id === "figcraft") {
+          await command("tool.text");
+          await page.mouse.click(460,310);
+          await command("text.edit.insert", {text:"春の予定　東京の森"});
+          await command("text.edit.end");
+        }
+        if (id === "effectcraft") await command("layer.newText", {text:"春の予定"});
+        await shot("japanese");
+      }
       if(locale==="en-US"&&appearance==="light"){
         await inspectFiles(page,id,row,paint);
         await pressBar(page,id,row,paint,"editedBar");
