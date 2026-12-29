@@ -69,6 +69,7 @@ try {
       await paint();
     };
     try {
+      console.log(id,locale,appearance,"starting");
       row.boot = await page.evaluate(async ({ id, files, locale }) => {
         const c = document.querySelector("canvas");
         c.lang = locale;
@@ -98,9 +99,11 @@ try {
       await page.waitForFunction(()=>document.querySelector("canvas[data-quiet],canvas[data-ready]"),undefined,{timeout:30000});
       await page.evaluate(({id,theme,appearance})=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":theme",{detail:{theme,appearance}})),{id,theme,appearance});
       await shot("start");
+      console.log(id,locale,appearance,"ready");
       writeFileSync(join(out,id+"-walk.json"),JSON.stringify(records,null,2));
       if (row.states.start===null) console.log(id,"no panel state",await page.evaluate(()=>[document.querySelector("canvas").id, Object.keys(window).filter(k=>k.toLowerCase().includes("craft"))]));
       const command = async (name,params={}) => {
+        console.log(id, locale, appearance, name);
         const result = await page.evaluate(async ({name,params,id})=>{
           const a=window[id];
           if (!a?.execute && !a?.command) return "no command API";
@@ -120,6 +123,7 @@ try {
         await page.keyboard.press("Escape");
       }
       if (id==="filmcraft") await command("file.openDemoProject");
+      else if (id==="effectcraft") await command("comp.new", {name:"Opening", width:960, height:540, duration:4});
       else if (id!=="lightcraft") await command("file.new",id==="photocraft"?{width:640,height:360,background:"white"}:{});
       if (id==="figcraft") await command("node.create",{type:"rectangle",x:0,y:0,width:80,height:60});
       if (id==="gridcraft") await command("range.setValues",{range:"A1",values:[["春の予定",3],["Notes 🌸",4]]});
@@ -160,6 +164,8 @@ try {
           await command("text.edit.end");
         }
         if (id === "effectcraft") await command("layer.newText", {text:"春の予定"});
+        if (id === "photocraft") await command("type.create", {text:"春の予定　東京の森", x:60, y:120, size:32});
+        if (id === "vectorcraft") await command("text.create", {text:"春の予定　東京の森", x:80, y:100, size:32});
         await shot("japanese");
         if (id === "wordcraft") await reopenJapaneseDocuments(page, row, shot);
       }
@@ -191,6 +197,7 @@ try {
             const items=Array.isArray(list)?list:list?.commands;
             summary.catalog=items?.map(x=>typeof x==="string"?x:x.id??x.name).filter(Boolean);
             summary.commands=Object.keys(list??{}).slice(0,10);
+            summary.textCommands=items?.filter(x=>["type.create","text.create","layer.newText","text.insert","graphics.newText"].includes(x.id??x.name)).map(x=>[x.id??x.name,x.params]);
             summary.fileCommands=items?.filter(x=>/^(file|document|export|import)\./.test(x.id??x.name)&&/import|export|openBytes|saveBytes|language/.test(x.id??x.name)).map(x=>[x.id??x.name,String(JSON.stringify(x.params)).slice(0,210)]);
             summary.first=items?.length?Object.keys(items[0]??{}).slice(0,24):[];
           } catch {summary.error="inspect unavailable"}

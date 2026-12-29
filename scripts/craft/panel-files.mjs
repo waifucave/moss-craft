@@ -156,6 +156,7 @@ export async function walkActions(page,id,row,paint,phase) {
   for(const name of ids) {
     if(!catalog.has(name)){results.push([name,"not in catalog"]);continue}
     const spec=catalog.get(name);
+    if (process.env.PANEL_PROGRESS) console.log(phase, name);
     if(/^(app\.(artcraft|discord|website|github|quit|artcraft|showInFolders|checkForUpdates)|help\.|sign\.|voiceover\.|renderQueue\.render|file\.(restore|backup|reveal|openRecent|clearRecent)|engine\.|review\.readAloud)/i.test(name)){
       results.push([name,"outside offline walk"]);continue;
     }

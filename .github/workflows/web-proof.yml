@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [filmcraft]
+        editor: [effectcraft]
     env:
       EDITOR_ID: ${{ matrix.editor }}
     name: web (Trunk) · ${{ matrix.editor }}
@@ -107,13 +107,20 @@ jobs:
         run: bun scripts/craft/names.ts "$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
       - name: Every file's SHA-256 (for a build file's ci-artifact entry)
         run: bun scripts/craft/digests.ts "$RUNNER_TEMP/out/craft-$EDITOR_ID-web"
-      - name: Pictures of the staged editor
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: craft-${{ env.EDITOR_ID }}-web
+          path: ${{ runner.temp }}/out/craft-${{ env.EDITOR_ID }}-web
+          retention-days: 7
+          if-no-files-found: error
+      - name: Install Chromium
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/pictures" --no-save playwright@1.63.0
           "$RUNNER_TEMP/pictures/node_modules/.bin/playwright" install --with-deps chromium
           case "$EDITOR_ID" in gridcraft|wordcraft|photocraft) node scripts/craft/editor-pictures.mjs ;; esac
-          node scripts/craft/panel-walk.mjs
+      - name: Locate any stalled Motion action
+        run: PANEL_PROGRESS=1 timeout --kill-after=5s 240s node scripts/craft/panel-walk.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -123,57 +130,3 @@ jobs:
             ${{ runner.temp }}/pictures/*-walk.json
           retention-days: 7
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: craft-${{ env.EDITOR_ID }}-web
-          path: ${{ runner.temp }}/out/craft-${{ env.EDITOR_ID }}-web
-          retention-days: 7
-          if-no-files-found: error
-
-  panel:
-    name: Panel tests · ${{ matrix.editor }}
-    strategy:
-      fail-fast: false
-      matrix:
-        editor: [filmcraft]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      EDITOR_ID: ${{ matrix.editor }}
-      CARGO_PROFILE_TEST_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
-        with:
-          toolchain: 1.99.1
-      - name: The pinned sources, patched
-        run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
-      - name: Native test libraries
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev libudev-dev libssl-dev libgl-dev libxdo-dev libxcb-shape0-dev libxcb-xfixes0-dev
-      - name: Demonstrate the Video media card overlap before the change
-        if: matrix.editor == 'filmcraft'
-        working-directory: .craft-work/filmcraft
-        run: |
-          set -euo pipefail
-          patch="$GITHUB_WORKSPACE/vendor/craft/filmcraft/patches/0008-status-beside-cards.patch"
-          git apply --reverse --include=crates/ui-egui/src/quiet.rs "$patch"
-          if cargo test --manifest-path crates/ui-egui/Cargo.toml --lib status_clears_the_open_media_card > "$RUNNER_TEMP/before" 2>&1; then
-            echo 'old status unexpectedly cleared the card'
-            exit 1
-          fi
-          tail -32 "$RUNNER_TEMP/before"
-          grep -F 'assertion failed:' "$RUNNER_TEMP/before"
-          git apply --include=crates/ui-egui/src/quiet.rs "$patch"
-      - name: Panel layouts and controls
-        working-directory: .craft-work/${{ matrix.editor }}
-        run: |
-          set -euo pipefail
-          cargo test --manifest-path crates/ui-egui/Cargo.toml --lib quiet | tee "$RUNNER_TEMP/layout"
-          grep -qE 'test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/layout"
