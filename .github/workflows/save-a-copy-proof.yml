@@ -1,0 +1,61 @@
+# Temporary: makes the two patches of "save a copy" from .github/save-a-copy/edit.py and runs their rows. Goes before the branch is handed over.
+name: save a copy, proof
+on:
+  push:
+    branches: [lane/save-a-copy]
+    paths: [.github/workflows/save-a-copy-proof.yml, .github/save-a-copy/**]
+permissions:
+  contents: read
+env:
+  RUST_TOOLCHAIN: 1.99.1
+  CARGO_TERM_COLOR: never
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+jobs:
+  make:
+    name: make · ${{ matrix.editor }}
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [photocraft, pdfcraft]
+    env:
+      EDITOR_ID: ${{ matrix.editor }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: ${{ env.EDITOR_ID == 'photocraft' && '1.100.0' || env.RUST_TOOLCHAIN }}
+          components: rustfmt
+      - run: bun scripts/craft/prepare.ts fetch --editor "$EDITOR_ID" --into .craft-work
+      - name: The patch
+        run: |
+          set -euo pipefail
+          cd ".craft-work/$EDITOR_ID"
+          git config user.name proof; git config user.email proof@example.invalid
+          git add -A && git commit -qm base
+          python3 "$GITHUB_WORKSPACE/.github/save-a-copy/edit.py" "$EDITOR_ID" .
+          for f in $(git diff --name-only | grep '\.rs$'); do rustfmt --edition 2024 --config skip_children=true "$f" 2>/dev/null || rustfmt --edition 2024 "$f" || true; done
+          git diff --stat
+          git diff > "$RUNNER_TEMP/copy.patch"
+          sha256sum "$RUNNER_TEMP/copy.patch"
+          echo BEGIN-PATCH; base64 -w 160 "$RUNNER_TEMP/copy.patch"; echo END-PATCH
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev
+      - name: The rows
+        working-directory: .craft-work/${{ matrix.editor }}
+        run: |
+          set -euo pipefail
+          if [ "$EDITOR_ID" = photocraft ]; then
+            cargo test -p photocraft-ui-egui --lib -- moss_save_copy save_identity unknown_names_suggest control 2>&1 | tail -80
+          else
+            cargo test -p pdfcraft-ui-egui --test it -- moss_save_copy 2>&1 | tail -80
+            cargo test -p pdfcraft-ui-egui --lib -- host_save 2>&1 | tail -20
+          fi
