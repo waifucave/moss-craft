@@ -252,7 +252,7 @@ export async function reopenJapaneseDocuments(page, row, shot) {
         canvas.addEventListener("wordcraft:save", capture);
         try {
           await execute("file.saveAs", { path: "原稿." + type, format: type });
-          await paint();
+          for (let frame = 0; frame < 18 && !bytes; frame++) await new Promise(requestAnimationFrame);
           if (!bytes?.length) throw new Error("Missing wordcraft:save for " + type);
           return bytes;
         } finally {
@@ -262,6 +262,7 @@ export async function reopenJapaneseDocuments(page, row, shot) {
       await execute("document.setText", { text: "春の予定　東京の森と山　あいうえお　カタカナ" });
       const bytes = await save(format);
       await execute("document.setText", { text: "Before" });
+      if (!new TextDecoder().decode(await save("txt")).includes("Before")) throw new Error("Old text still on screen");
       const name = "資料🌸." + format;
       canvas.dispatchEvent(new CustomEvent("wordcraft:open", { detail: { name, bytes: bytes.buffer } }));
       await paint();
