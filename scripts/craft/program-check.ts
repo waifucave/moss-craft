@@ -6,8 +6,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-/** One call: its arguments, what its answer must hold, the file it makes and how that file begins. */
-export interface Call { args: string[]; says?: string; makes?: string; begins?: string }
+/** One call: its arguments, what its answer must hold, the file it makes and how that file begins, and one it must leave as it is. */
+export interface Call { args: string[]; says?: string; makes?: string; begins?: string; keeps?: string }
 
 const cmd = (id: string, params: unknown): string => `${id}=${JSON.stringify(params)}`;
 
@@ -41,6 +41,8 @@ export const CALLS: Readonly<Record<string, readonly Call[]>> = {
     { args: ["info", "next.pcraft"], says: "layers" },
     { args: ["convert", "next.pcraft", "copy.psd"], makes: "copy.psd", begins: "8BPS" },
     { args: ["convert", "next.pcraft", "copy.jpg"], makes: "copy.jpg", begins: "\u00ff\u00d8" },
+    // A copy of the open document at a path of its own: the picture it was opened from stays as it is.
+    { args: ["run", "next.pcraft", "--cmd", "layer.new.layer", "--cmd", "file.saveACopy", "--params", JSON.stringify({ path: "kept.psd" })], makes: "kept.psd", begins: "8BPS", keeps: "next.pcraft" },
     { args: ["commands"], says: "image.adjustments.invert" },
   ],
 };
@@ -102,11 +104,13 @@ export function check(editor: string, exe: string, log: (line: string) => void =
   const dir = mkdtempSync(join(tmpdir(), "moss-program-"));
   try {
     for (const call of calls) {
+      const held = call.keeps === undefined ? undefined : readFileSync(join(dir, call.keeps));
       const at = performance.now();
       const r = Bun.spawnSync([exe, ...call.args], { cwd: dir, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
       const said = r.stdout.toString();
       if (r.exitCode !== 0) throw new Error(`${call.args.join(" ")} ended with ${r.exitCode}: ${(r.stderr.toString() || said).trim().slice(0, 600)}`);
       if (call.says !== undefined && !said.includes(call.says)) throw new Error(`${call.args.join(" ")} doesn't say ${call.says}: ${said.slice(0, 600)}`);
+      if (held !== undefined && !held.equals(readFileSync(join(dir, call.keeps!)))) throw new Error(`${call.args.join(" ")} changed ${call.keeps}`);
       let size = "";
       if (call.makes !== undefined) {
         const bytes = readFileSync(join(dir, call.makes));
