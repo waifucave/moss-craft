@@ -17,8 +17,8 @@ for (const [id, pin] of Object.entries(pins.editors)) {
       const assets = pin.assets!;
       const path = Object.keys(assets?.files ?? {}).find(k => k.endsWith("/NotoSansJP.ttf"));
       expect(path).toBeDefined();
-      expect(assets.files[path!].from).toBe("ofl/notosansjp/NotoSansJP[wght].ttf");
-      expect(assets.files[assets.notices["OFL-NotoSansJP.txt"]].from).toBe("ofl/notosansjp/OFL.txt");
+      expect(assets.files[path!]!.from).toBe("ofl/notosansjp/NotoSansJP[wght].ttf");
+      expect(assets.files[assets.notices!["OFL-NotoSansJP.txt"]!]!.from).toBe("ofl/notosansjp/OFL.txt");
     }
   });
 }
