@@ -1,69 +1,33 @@
-name: Read back Japanese text in staged editors
+name: Check hosted interfaces
 on:
   push:
     branches: [lane/cx-editors]
     paths: [.github/workflows/web-proof.yml]
 permissions:
   contents: read
-  actions: read
 jobs:
-  readback:
+  identify:
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        editor: [filmcraft, deckcraft, lightcraft, effectcraft]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      EDITOR_ID: ${{ matrix.editor }}
+        editor: [lightcraft]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Find the latest staged build of this branch
-        id: staged
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=craft-$EDITOR_ID-web" | jq -r --arg branch "$GITHUB_REF_NAME" '[.artifacts[] | select(.expired==false and .workflow_run.head_branch==$branch)] | sort_by(.created_at) | last | .workflow_run.id')
-          test -n "$run" && test "$run" != null
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
-          name: craft-${{ matrix.editor }}-web
-          path: ${{ runner.temp }}/out/craft-${{ matrix.editor }}-web
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.staged.outputs.run }}
-      - name: Check that the selected build has all current patches for this editor
+          bun-version-file: .bun-version
+      - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
+      - name: Find the browser language hooks used before opening the library
+        working-directory: .craft-work/lightcraft
         run: |
-          node - <<'JS'
-          const id=process.env.EDITOR_ID;
-          const built=require(process.env.RUNNER_TEMP+"/out/craft-"+id+"-web/moss-editor.json");
-          const source=require("./vendor/craft/pins.json").editors[id];
-          require("node:assert/strict").equal(built.commit,source.commit);
-          for (const patch of Object.keys(source.patches))
-            require("node:assert/strict").ok(built.patches.includes(id+"/"+patch),patch);
-          JS
-      - name: Require this branch's font patch and licence
-        if: matrix.editor == 'wordcraft' || matrix.editor == 'photocraft' || matrix.editor == 'effectcraft'
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/out/craft-${{ matrix.editor }}-web"
-          grep -F 'japanese-' "$dir/moss-editor.json"
-          grep -Fi 'SIL OPEN FONT LICENSE' "$dir/OFL-NotoSansJP.txt"
-      - name: Inspect generated Japanese content
-        run: |
-          set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/pictures" --no-save playwright@1.63.0
-          "$RUNNER_TEMP/pictures/node_modules/.bin/playwright" install --with-deps chromium
-          PANEL_PROGRESS=1 timeout --kill-after=5s 240s node scripts/craft/panel-walk.mjs --japanese-text
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: pictures-${{ matrix.editor }}
-          path: |
-            ${{ runner.temp }}/pictures/*.png
-            ${{ runner.temp }}/pictures/*-walk.json
-          retention-days: 7
-          if-no-files-found: error
+          python3 - <<'PY'
+          from pathlib import Path
+          web=Path('apps/lightcraft-web/src/web.rs').read_text().splitlines()
+          start=next(i for i,s in enumerate(web) if s.startswith('fn install_browser_language()'))
+          for n,line in enumerate(web,1):
+            if (start<n<=start+25 or 'install_browser_language();' in line or 'get_element_by_id' in line or 'let canvas = window()' in line) and line.strip() and not line.strip().startswith('//'):
+              print('LOCALE',n,repr(line)[:170])
+          PY
