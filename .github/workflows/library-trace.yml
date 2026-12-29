@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [wordcraft, photocraft, effectcraft, figcraft, gridcraft, deckcraft, filmcraft]
+        editor: [wordcraft, gridcraft, deckcraft, filmcraft, lightcraft]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -32,11 +32,8 @@ jobs:
             for line in p.read_text().splitlines():
               if re.search(r'BIZ UDPGothic|Noto Sans JP|Noto Sans CJK JP',line):print('FACE',line[:170])
           targets={
-            'effectcraft':{'crates/text/src/fonts.rs':(330,448),'crates/ui-egui/src/theme.rs':(423,464)},
-            'gridcraft':{'crates/ui-egui/src/craft_fonts_policy.rs':(15,48),'crates/ui-egui/build.rs':(66,133)},
-            'wordcraft':{'crates/fonts/build.rs':(50,65)},
-            'photocraft':{'crates/text/build.rs':(66,85)},
-            'figcraft':{'crates/text/build.rs':(26,35)},
+            'deckcraft':{'crates/model/src/lib.rs':(132,163)},
+            'lightcraft':{'crates/engine/src/cmd/print.rs':(232,263)},
           }
           for filename,(a,b) in targets.get(ed,{}).items():
             for n,l in enumerate(Path(filename).read_text().splitlines(),1):
@@ -46,6 +43,6 @@ jobs:
             if 'tests' in path or 'target' in path or not path.startswith(('crates/','apps/')):continue
             if not path.startswith('crates/') or '/test' in path: continue
             for n,l in enumerate(p.read_text().splitlines(),1):
-              if (ed=='effectcraft' and ('INTER_REGULAR' in l or 'NOTO_SERIF_REGULAR' in l or 'BIZ UDP' in l or 'FaceData::Bundled' in l)) or (ed=='deckcraft' and ('Click to add title' in l or 'Click to add subtitle' in l or '"Title Slide"' in l)) or (ed=='filmcraft' and ('not available right now' in l or 'nothing to redo' in l)) or (ed=='photocraft' and 'CRAFT_FONTS' in l and '//' not in l) or (ed=='wordcraft' and 'japanese_fonts(' in l):
+              if (ed=='deckcraft' and ('placeholder_text' in l or 'prompt(' in l or 'placeholder_hint' in l or 'placeholder_label' in l or 'placeholder_prompt' in l or 'layout_name' in l)) or (ed=='filmcraft' and 'app.ui.status' in l and 'quiet.rs' in path) or (ed=='wordcraft' and 'japanese_document_fonts' in l) or (ed=='gridcraft' and ('BIZ UDP' in l or 'FONT_JA' in l or 'japanese' in l.lower() and 'include_bytes!' in l)):
                 print('ANCHOR',path,n,repr(l)[:198])
           PY
