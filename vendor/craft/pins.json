@@ -339,7 +339,8 @@
         "0004-quiet.patch": "d9143bc94b0ed89da37683a3cef46ad8c9eb4b9ba2c070a7a892bd6e80578d10",
         "0005-wrap-panel-status.patch": "6f903ed7efbc5d017670032eda59b46c042343dc1c8ffd65eda91abf9488aedb",
         "0006-japanese-panel.patch": "d826b561d7989c04e274617670fdcf8dfb815e92c01ba3d6ce29a41a953487bc",
-        "0007-japanese-history-status.patch": "b25997c4adfa4528bdbf9d35f6c1117f9d12f358ce6cb523f8811c0ed5f9f058"
+        "0007-japanese-history-status.patch": "b25997c4adfa4528bdbf9d35f6c1117f9d12f358ce6cb523f8811c0ed5f9f058",
+        "0008-status-beside-cards.patch": "8f698f6038a0fc44ef027a35ee3342b00cb1643051f31b1c303fa1bd3eb4e2c3"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",

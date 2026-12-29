@@ -577,7 +577,10 @@ Video's `filmcraft/patches/0005-wrap-panel-status.patch` measures messages again
 
 Slides and Video use `0005-japanese-panel.patch` and `0006-japanese-panel.patch` in their respective patch folders.
 In `crates/ui-egui/src/quiet.rs`, the toolbar and cards use the panel's Japanese captions. The shared web bridge checks
-the language of the host canvas or browser. Document text, media names and command identifiers stay as the person wrote them.
+the language of the host canvas or browser. Set `lang="ja-JP"` or `lang="en-US"` on the canvas before loading the editor.
+Slides' `0006-japanese-slide-prompts.patch` localizes placeholder prompts and the title layout display.
+Video's `0007-japanese-history-status.patch` translates the empty history messages.
+Its `0008-status-beside-cards.patch` reserves space for the open media and options cards when placing that message. Document text, media names and command identifiers stay as the person wrote them.
 
 Photo library's `lightcraft/patches/0018-zoom-label-width.patch` changes the footer in `crates/ui-egui/src/quiet.rs`.
 It measures the translated zoom label before placing the two zoom controls and uses a Japanese photo count in Japanese panels.
