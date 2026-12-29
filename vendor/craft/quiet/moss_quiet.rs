@@ -220,6 +220,8 @@ pub fn caption(text: &str) -> &str {
         return text;
     }
     match text {
+        "command `edit.undo` is not available right now: nothing to undo" | "nothing to undo" => "元に戻せる操作はありません",
+        "command `edit.redo` is not available right now: nothing to redo" | "nothing to redo" => "やり直せる操作はありません",
         "Slide" => "スライド",
         "New slide" => "新しいスライド",
         "Move on" => "画面切り替え",
@@ -756,6 +758,8 @@ mod tests {
     #[test]
     fn japanese_panel_labels_follow_the_host_without_changing_commands() {
         ask("locale:ja".into());
+        assert_eq!(caption("command `edit.redo` is not available right now: nothing to redo"), "やり直せる操作はありません");
+        assert_eq!(caption("nothing to undo"), "元に戻せる操作はありません");
         assert_eq!(caption("Speed"), "速度");
         assert_eq!(caption("Move on"), "画面切り替え");
         assert_eq!(caption("file.new"), "file.new");
