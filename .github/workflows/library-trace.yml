@@ -1,4 +1,4 @@
-name: Photo library diagnostics
+name: Photo library and import diagnostics
 on:
   push:
     branches: [lane/cx-editors]
@@ -14,11 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [lightcraft]
-    name: Hosted · ${{ matrix.editor }}
+        include:
+          - { editor: lightcraft, imports: '1' }
+          - { editor: gridcraft, imports: '1' }
+          - { editor: deckcraft, imports: '1' }
+          - { editor: wordcraft, imports: '1' }
+          - { editor: photocraft, imports: '1' }
+          - { editor: pdfcraft, imports: '1' }
+          - { editor: filmcraft, imports: '1' }
+          - { editor: effectcraft, imports: '1' }
+          - { editor: figcraft, imports: '1' }
+          - { editor: vectorcraft, imports: '1' }
+          - { editor: lightcraft, imports: '0' }
+    name: Hosted · ${{ matrix.editor }} · inputs ${{ matrix.imports }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      PANEL_IMPORTS: ${{ matrix.imports }}
       EDITOR_ID: ${{ matrix.editor }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -39,9 +51,10 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: trace-${{ matrix.editor }}
+          name: trace-${{ matrix.editor }}-${{ matrix.imports }}
           path: |
             ${{ runner.temp }}/pictures/*.png
             ${{ runner.temp }}/pictures/*-trace.json
+            ${{ runner.temp }}/pictures/*-imports.json
           retention-days: 7
           if-no-files-found: error
