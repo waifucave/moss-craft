@@ -133,7 +133,13 @@ try {
       if (id==="gridcraft") await command("range.setValues",{range:"A1",values:[["春の予定",3],["Notes 🌸",4]]});
       if (id==="wordcraft") await command("document.setText",{text:"春の予定 🌸   Notes"});
       if (id==="deckcraft" && locale==="ja-JP") await shot("prompts");
-      if (id==="deckcraft") await command("insert.textBox",{text:"春の予定 🌸",rect:[120,160,300,60]});
+      if (id==="deckcraft") {
+        await command("insert.textBox",{text:"春の予定🌸",rect:[120,160,300,60]});
+        if(locale==="ja-JP"){
+          assert.equal(row.actions.at(-1)[1],"returned");
+          await shot("emoji");
+        }
+      }
       if (id==="pdfcraft" || id==="lightcraft") {
         await page.evaluate(id=>{
           const open=(name,bytes)=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":open",{detail:{name,bytes:bytes.buffer}}));

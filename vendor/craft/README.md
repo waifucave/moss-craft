@@ -602,6 +602,9 @@ pinned craft-fonts manifest. Slides, PDF, Vector, Video and Photo library alread
 Documents' `0007-japanese-page-count.patch` sets the page counter language from the hosted canvas or browser
 and measures the translated label before positioning the zoom controls.
 
+Slides' `0007-web-emoji.patch` adds the monochrome Noto Emoji face in web builds for emoji clusters
+that the selected fonts cannot draw. It ships with `OFL-NotoEmoji.txt` from the pinned Google Fonts revision.
+
 ### Checking a staged panel
 
 `bun test scripts/craft/japanese.test.ts` checks the Japanese face and licence selection for each web target.

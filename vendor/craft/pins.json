@@ -310,7 +310,8 @@
         "0003-moss-symbols.patch": "c992d1d33fbbcbef86c66dc5861ea278f10d9d56bea181da24157790e8831a4d",
         "0004-quiet.patch": "776c9ad5432f9d755c925f77f3a95fea3fedae1c48f9e9893515ed47221f6360",
         "0005-japanese-panel.patch": "1c85f40d485d3c61ebf4f27c225ad63a6cc52f740f59237a12fcbf75271b6ec2",
-        "0006-japanese-slide-prompts.patch": "078be93c54904a17884804359bfbb32943b6ec892167bd227723dfbf7ec79aa5"
+        "0006-japanese-slide-prompts.patch": "078be93c54904a17884804359bfbb32943b6ec892167bd227723dfbf7ec79aa5",
+        "0007-web-emoji.patch": "90fc77189de294822ed4c2f4a28721193bef306f9afcc837ba4e77c08b69c710"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",
@@ -319,6 +320,23 @@
           "fonts/latin-manifest.txt": "ed0271fc566c46642ad4280bafd2fd4125b3df5ebe582ca9f85e14372a503542",
           "fonts/manifest.txt": "e825709cd46ff7abe213c141e981c0c11e098195a134951e95dada85eaea778a",
           "fonts/simplified-chinese-manifest.txt": "5e42723fe7148934bff0ddf28191e59cc41b021cf82c21803a5477031a24b7c1"
+        }
+      },
+      "assets": {
+        "repo": "google/fonts",
+        "commit": "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65",
+        "files": {
+          "crates/fonts/moss-fonts/NotoEmoji.ttf": {
+            "from": "ofl/notoemoji/NotoEmoji[wght].ttf",
+            "blob": "c2c26ab612a88a8610ff9cfbb89299bf2aea6c7a"
+          },
+          "crates/fonts/moss-fonts/OFL-NotoEmoji.txt": {
+            "from": "ofl/notoemoji/OFL.txt",
+            "blob": "d09d3d0e09169f6747754e6b25faf5ba5ef6402d"
+          }
+        },
+        "notices": {
+          "OFL-NotoEmoji.txt": "crates/fonts/moss-fonts/OFL-NotoEmoji.txt"
         }
       }
     },
