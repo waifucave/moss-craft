@@ -575,6 +575,10 @@ Video (`filmcraft/patches/0004-quiet.patch`) and Motion (`effectcraft/patches/00
 Video's `filmcraft/patches/0005-wrap-panel-status.patch` measures messages against the room left by a running job in
 `crates/ui-egui/src/quiet.rs` and wraps long ones within the panel. The narrow-panel row in `quiet_tests.rs` checks the message height and right edge.
 
+Slides and Video use `0005-japanese-panel.patch` and `0006-japanese-panel.patch` in their respective patch folders.
+In `crates/ui-egui/src/quiet.rs`, the toolbar and cards use the panel's Japanese captions. The shared web bridge checks
+the language of the host canvas or browser. Document text, media names and command identifiers stay as the person wrote them.
+
 ## What ships, and the credit
 
 The web build keeps only what the page needs: the glue module, the wasm, `index.html`, and MOSS's `moss-boot.js` and
