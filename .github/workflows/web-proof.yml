@@ -1,0 +1,32 @@
+name: Check hosted interfaces
+on:
+  push:
+    branches: [lane/cx-editors]
+    paths: [.github/workflows/web-proof.yml]
+permissions:
+  contents: read
+jobs:
+  identify:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [deckcraft]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
+      - name: Check Slides text fallback selection
+        working-directory: .craft-work/deckcraft
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for p in [Path('crates/fonts/build.rs'),*Path('crates/fonts/src').rglob('*.rs'),*Path('crates/render/src').rglob('*.rs')]:
+           for n,l in enumerate(p.read_text().splitlines(),1):
+            if not l.strip().startswith('//') and re.search(r'fallback|is_cjk|is_japan|has_glyph|glyph_index|is_emoji|CRAFT_FONTS|CraftFont \{|supports_char|text_families|japanese_faces',l,re.I):print('SITE',p,n,repr(l)[:194])
+          PY
