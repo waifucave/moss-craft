@@ -44,7 +44,7 @@ try {
   const textOnly = process.argv.includes("--japanese-text");
   for (const [locale, appearance] of textOnly ? cases.filter(([lang]) => lang === "ja-JP") : cases) {
     // The host language should win when the browser is set to something else.
-    const hostOverride = locale === "ja-JP" && (textOnly || appearance === "light") && ["filmcraft", "deckcraft", "lightcraft"].includes(id);
+    const hostOverride = locale === "ja-JP" && (textOnly || appearance === "light") && ["filmcraft", "deckcraft", "lightcraft", "wordcraft"].includes(id);
     const page = await browser.newPage({ viewport: { width, height }, colorScheme: appearance, locale: hostOverride ? "en-US" : locale });
     const theme = readFileSync(new URL("./fixtures/moss-theme-" + appearance + ".json", import.meta.url), "utf8");
     const row = { id, locale, appearance, errors: [], actions: [], states: {} };
@@ -171,7 +171,10 @@ try {
         if (id === "photocraft") await command("type.create", {text:"春の予定　東京の森", x:60, y:120, size:32});
         if (id === "vectorcraft") await command("text.create", {text:"春の予定　東京の森", x:80, y:100, size:32});
         await shot("japanese");
-        if (id === "wordcraft") await reopenJapaneseDocuments(page, row, shot);
+        if (id === "wordcraft") {
+          await page.screenshot({path:join(out, [id,locale,appearance,"page-count"].join("-")+".png"), clip:{x:0, y:height-66, width:320, height:66}});
+          await reopenJapaneseDocuments(page, row, shot);
+        }
       }
       if(locale==="en-US"&&appearance==="light"){
         await inspectFiles(page,id,row,paint);

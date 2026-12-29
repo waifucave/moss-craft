@@ -261,7 +261,8 @@
         "0003-moss-symbols.patch": "ebd46147acc5cd90f4a89f7e19d95002f3cfbe379cb810335bc0741d7330c51e",
         "0004-quiet.patch": "8b4c8590eaaa1f1874f73bdcc558dd7cec646cbd6c98c0bbc134bc1a202ec983",
         "0005-comment-authors.patch": "26a2b330d186ccfbab94954d3cc2688033f3ba9b6f9381bc2ea8002b533d18c9",
-        "0006-japanese-document-face.patch": "602c72cdb0f4f246a7f8437fcfff9c9cb43ca2fe1024082bde124be42bac5203"
+        "0006-japanese-document-face.patch": "602c72cdb0f4f246a7f8437fcfff9c9cb43ca2fe1024082bde124be42bac5203",
+        "0007-japanese-page-count.patch": "d367321b84d4807e85d2ed27e6cec68b016ebba5f506bd275ca4b14e392669d7"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",
