@@ -91,7 +91,7 @@ export async function inspectFiles(page,id,row,paint) {
         const reply=typeof raw==="string"?JSON.parse(raw):raw;
         const o=reply?.result??reply;
         const meta={ok:reply?.ok!==false,keys:Object.keys(o??{}).slice(0,12)};
-        const s=o?.base64??o?.data??o?.bytes;
+        const s=o?.base64??o?.dataBase64??o?.data??o?.bytes;
         if(typeof s==="string"&&s.length>4&&s.length<16000000) {
           try{window.walkFiles.set("returned",Uint8Array.from(atob(s),x=>x.charCodeAt(0)))}catch{}
         }

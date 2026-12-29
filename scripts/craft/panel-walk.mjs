@@ -79,7 +79,7 @@ try {
           window.lightcraft={command:mod.command,commands:()=>mod.command("engine.commands","{}")};
         }
         if (id==="effectcraft" && !window[id]) {
-          const request=(method,params)=>mod.request(method,JSON.stringify(params));
+          const request=(method,params)=>mod.request(method,params);
           window[id]={request,commands:()=>request("engine.commands",{}),execute:(command,params)=>request("engine.execute",{command,params})};
         }
         return Object.keys(mod).filter(k=>!k.startsWith("_")).slice(0,30);
@@ -87,6 +87,7 @@ try {
       await page.waitForFunction(()=>document.querySelector("canvas[data-quiet],canvas[data-ready]"),undefined,{timeout:30000});
       await page.evaluate(({id,theme,appearance})=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":theme",{detail:{theme,appearance}})),{id,theme,appearance});
       await shot("start");
+      writeFileSync(join(out,id+"-walk.json"),JSON.stringify(records,null,2));
       if (row.states.start===null) console.log(id,"no panel state",await page.evaluate(()=>[document.querySelector("canvas").id, Object.keys(window).filter(k=>k.toLowerCase().includes("craft"))]));
       const command = async (name,params={}) => {
         const result = await page.evaluate(async ({name,params,id})=>{
@@ -104,10 +105,12 @@ try {
       if(locale==="en-US"&&appearance==="light"){
         await pressBar(page,id,row,paint,"initialBar");
         await walkActions(page,id,row,paint,"initialActions");
+        writeFileSync(join(out,id+"-walk.json"),JSON.stringify(records,null,2));
         await page.keyboard.press("Escape");
       }
       if (id==="filmcraft") await command("file.openDemoProject");
       else if (id!=="lightcraft") await command("file.new",id==="photocraft"?{width:640,height:360,background:"white"}:{});
+      if (id==="figcraft") await command("node.create",{type:"rectangle",x:0,y:0,width:80,height:60});
       if (id==="gridcraft") await command("range.setValues",{range:"A1",values:[["春の予定",3],["Notes 🌸",4]]});
       if (id==="wordcraft") await command("document.setText",{text:"春の予定 🌸   Notes"});
       if (id==="deckcraft") await command("insert.textBox",{text:"春の予定 🌸",rect:[120,160,300,60]});

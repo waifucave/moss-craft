@@ -23,22 +23,30 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - if: matrix.editor != 'filmcraft'
+      - if: matrix.editor != 'filmcraft' && matrix.editor != 'deckcraft'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: craft-${{ matrix.editor }}-web
           path: ${{ runner.temp }}/out/craft-${{ matrix.editor }}-web
           github-token: ${{ github.token }}
           run-id: 52484936407
-      - if: matrix.editor == 'filmcraft'
+      - if: matrix.editor == 'filmcraft' || matrix.editor == 'deckcraft'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: .bun-version
-      - if: matrix.editor == 'filmcraft'
+      - if: matrix.editor == 'filmcraft' || matrix.editor == 'deckcraft'
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           toolchain: 1.99.1
           targets: wasm32-unknown-unknown
+      - name: Build the patched Slides panel
+        if: matrix.editor == 'deckcraft'
+        run: |
+          set -euo pipefail
+          bun scripts/craft/prepare.ts fetch --editor deckcraft --into .craft-work
+          cargo install trunk --locked --version 0.21.14
+          (cd .craft-work/deckcraft/apps/deckcraft-web && trunk build --release --dist "$RUNNER_TEMP/dist")
+          bun scripts/craft/stage-web.ts --editor deckcraft --dist "$RUNNER_TEMP/dist" --src .craft-work/deckcraft --out "$RUNNER_TEMP/out/craft-deckcraft-web"
       - name: Build the patched Video panel
         if: matrix.editor == 'filmcraft'
         run: |
