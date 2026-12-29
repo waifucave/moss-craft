@@ -328,6 +328,9 @@ jobs:
         run: cargo install cargo-about --locked --features cli --version "$CARGO_ABOUT_VERSION"
       - name: The command-line program
         working-directory: .craft-work/${{ env.EDITOR_ID }}
+        env:
+          # A shipped program carries no symbol table.
+          CARGO_PROFILE_RELEASE_STRIP: symbols
         # Photo's draws on the processor alone: MOSS never asks it for the graphics card, and the renderer is a large part of it.
         run: cargo build --release -p "$EDITOR_ID-cli" ${{ env.EDITOR_ID == 'photocraft' && '--no-default-features' || '' }}
       - name: A refused Sheets write leaves both existing files alone

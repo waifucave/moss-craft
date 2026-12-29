@@ -24,7 +24,8 @@
       "0017-layer-rows-and-page-shadow.patch": "278cba83a343f3754ea27e0adc80f067718dfbeb786265789e9826b34cadfb85",
       "0018-bar-lines.patch": "85c21d6791a019b9c4eba9c19b2959a01aeb40c9800c4f4b8a5b259462360a4b",
       "0019-brush-tip.patch": "c9c737f318b9d906cc850007e369bf2cdfd6b26dae16b0e50f42bafe7b57b8d2",
-      "0020-photo-pdf-name.patch": "7a0e7cdd7bd2ab389c1b7223d01b8ea719235dfbb6eaa9a76876a2b556652e61"
+      "0020-photo-pdf-name.patch": "7a0e7cdd7bd2ab389c1b7223d01b8ea719235dfbb6eaa9a76876a2b556652e61",
+      "0021-program-names-out.patch": "b73bc4e3494cf59d3b1b5b082f2af2296638530aab7d35c427fe36b2e10c9695"
     },
     "apply": [
       "0001-web-host-theme-message.patch",
@@ -239,7 +240,8 @@
         "0005-vector-control-names.patch",
         "0006-moss-disclosures.patch",
         "0007-latex-source-link.patch",
-        "0008-comment-card.patch"
+        "0008-comment-card.patch",
+        "0021-program-names-out.patch"
       ],
       "libsLocked": true,
       "patches": {
@@ -352,7 +354,8 @@
         "0017-layer-rows-and-page-shadow.patch",
         "0018-bar-lines.patch",
         "0019-brush-tip.patch",
-        "0020-photo-pdf-name.patch"
+        "0020-photo-pdf-name.patch",
+        "0021-program-names-out.patch"
       ],
       "patches": {
         "0001-the-page-keeps-the-documents.patch": "9c392f801b9aa3dd2ca39eddcd46f534df45ff791b641037d8f917858398f922",
