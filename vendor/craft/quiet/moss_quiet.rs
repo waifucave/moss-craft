@@ -210,6 +210,10 @@ pub fn set_dock(height: f32) {
     DOCK.set(height.max(0.0));
 }
 
+pub fn japanese() -> bool {
+    JAPANESE.get()
+}
+
 /// Local panel labels only. Callers pass filenames, document contents and command identifiers through unchanged.
 pub fn caption(text: &str) -> &str {
     if !JAPANESE.get() {

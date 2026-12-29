@@ -579,6 +579,9 @@ Slides and Video use `0005-japanese-panel.patch` and `0006-japanese-panel.patch`
 In `crates/ui-egui/src/quiet.rs`, the toolbar and cards use the panel's Japanese captions. The shared web bridge checks
 the language of the host canvas or browser. Document text, media names and command identifiers stay as the person wrote them.
 
+Photo library's `lightcraft/patches/0018-zoom-label-width.patch` changes the footer in `crates/ui-egui/src/quiet.rs`.
+It measures the translated zoom label before placing the two zoom controls and uses a Japanese photo count in Japanese panels.
+
 ## What ships, and the credit
 
 The web build keeps only what the page needs: the glue module, the wasm, `index.html`, and MOSS's `moss-boot.js` and

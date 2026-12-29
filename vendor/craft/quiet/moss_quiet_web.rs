@@ -19,7 +19,7 @@ thread_local! {
 pub fn connect(app: &str, canvas: &web_sys::HtmlCanvasElement, ask: impl Fn(String) + 'static) {
     // These panels supply their own static labels. The host can declare its
     // language on the canvas. Otherwise follow the page's browser locale.
-    if matches!(app, "filmcraft" | "deckcraft") {
+    if matches!(app, "filmcraft" | "deckcraft" | "lightcraft") {
         let locale = canvas.get_attribute("lang").or_else(|| {
             let navigator = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("navigator")).ok()?;
             js_sys::Reflect::get(&navigator, &JsValue::from_str("language")).ok()?.as_string()
