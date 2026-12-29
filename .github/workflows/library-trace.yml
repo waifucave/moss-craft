@@ -1,67 +1,17 @@
-name: Photo library and import diagnostics
+name: Check hosted interfaces
 on:
   push:
     branches: [lane/cx-editors]
-    paths: [scripts/craft/library-trace.mjs, .github/workflows/library-trace.yml]
+    paths: [.github/workflows/library-trace.yml]
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: library-trace-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  browser:
+  identify:
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { editor: lightcraft, imports: '1' }
-          - { editor: gridcraft, imports: '1' }
-          - { editor: deckcraft, imports: '1' }
-          - { editor: wordcraft, imports: '1' }
-          - { editor: photocraft, imports: '1' }
-          - { editor: pdfcraft, imports: '1' }
-          - { editor: filmcraft, imports: '1' }
-          - { editor: effectcraft, imports: '1' }
-          - { editor: figcraft, imports: '1' }
-          - { editor: vectorcraft, imports: '1' }
-          - { editor: lightcraft, imports: '0' }
-    name: Hosted · ${{ matrix.editor }} · inputs ${{ matrix.imports }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      PANEL_IMPORTS: ${{ matrix.imports }}
-      EDITOR_ID: ${{ matrix.editor }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: craft-${{ matrix.editor }}-web
-          path: ${{ runner.temp }}/out/craft-${{ matrix.editor }}-web
-          github-token: ${{ github.token }}
-          run-id: 52484936407
-      - name: Walk the hosted editor from source revision 9f478f58
-        run: |
-          set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/pictures" --no-save playwright@1.63.0
-          "$RUNNER_TEMP/pictures/node_modules/.bin/playwright" install --with-deps chromium
-          node scripts/craft/library-trace.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: trace-${{ matrix.editor }}-${{ matrix.imports }}
-          path: |
-            ${{ runner.temp }}/pictures/*.png
-            ${{ runner.temp }}/pictures/*-trace.json
-            ${{ runner.temp }}/pictures/*-imports.json
-          retention-days: 7
-          if-no-files-found: error
-  library-interfaces:
-    name: Photo library print and file interfaces
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+        editor: [wordcraft, lightcraft, photocraft, effectcraft, figcraft, gridcraft, deckcraft, filmcraft, vectorcraft, pdfcraft]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -69,22 +19,23 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: .bun-version
-      - run: bun scripts/craft/prepare.ts fetch --editor lightcraft --into .craft-work
-      - name: Identify the public print and download entry points
-        working-directory: .craft-work/lightcraft
+      - run: bun scripts/craft/prepare.ts fetch --editor ${{ matrix.editor }} --into .craft-work
+      - name: Identify the font selection and browser export interfaces
+        working-directory: .craft-work/${{ matrix.editor }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for p in Path('.').rglob('*.rs'):
-            path=str(p)
-            if 'tests' in path or 'target' in path or not path.startswith(('crates/','apps/lightcraft-web')): continue
-            fn=''
+          root=Path.cwd()
+          ed=root.name
+          for p in (root.parent/'craft-fonts/fonts').glob('*manifest*.txt'):
+            for line in p.read_text().splitlines():
+              if re.search(r'BIZ UDPGothic|Noto Sans JP|Noto Sans CJK JP',line):print('FACE',line[:170])
+          for p in root.glob('**/*.rs'):
+            path=str(p.relative_to(root))
+            if 'tests' in path or 'target' in path or not path.startswith(('crates/','apps/')):continue
+            if (not 'font' in path and not 'text' in path and 'build.rs' not in path and not 'web/src/web.rs' in path):continue
             for n,l in enumerate(p.read_text().splitlines(),1):
-              sig=re.search(r'\bfn (\w+)\(',l)
-              if sig: fn=sig[1]
-              if ('process::id(' in l or 'export.contactSheet' in l or 'print.exportPdf' in l or
-                 ('contact_sheet' in l and 'print' not in path) or
-                 (sig and ('print' in path or 'export' in path or 'apps/lightcraft-web' in path) and re.search(r'download|send|[Pp]df|print|export|contact|write|save|render',fn))):
-                print('API',path,n,fn, l.strip()[:170] if sig else re.findall(r'\b(?:[\w:]+\.)*[\w:]+(?=\()',l)[:8])
+              if (ed=='lightcraft' and 'lightcraft-web/src/web.rs' in path and (232<=n<=260 or 'bridge:' in l or 'services(' in l)) or (len(l)<220 and re.search(r'BIZ UDP|BIZUDP|Noto Sans JP|NotoSansJP|Jpan|Japanese|Japanese|Geor"|Arab"|Hans"|CJK|cjk|embedded_faces|web_faces|CRAFT_FONTS|include_bytes!.*(ttf|otf)',l) and ('build.rs' in path or 'font' in path or 'text' in path)):
+                print("SITE",path,n,l.strip()[:182])
           PY
