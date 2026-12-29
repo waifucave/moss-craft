@@ -44,7 +44,7 @@ try {
   const textOnly = process.argv.includes("--japanese-text");
   for (const [locale, appearance] of textOnly ? cases.filter(([lang]) => lang === "ja-JP") : cases) {
     // The host language should win when the browser is set to something else.
-    const hostOverride = textOnly && ["filmcraft", "deckcraft", "lightcraft"].includes(id);
+    const hostOverride = locale === "ja-JP" && (textOnly || appearance === "light") && ["filmcraft", "deckcraft", "lightcraft"].includes(id);
     const page = await browser.newPage({ viewport: { width, height }, colorScheme: appearance, locale: hostOverride ? "en-US" : locale });
     const theme = readFileSync(new URL("./fixtures/moss-theme-" + appearance + ".json", import.meta.url), "utf8");
     const row = { id, locale, appearance, errors: [], actions: [], states: {} };

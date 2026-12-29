@@ -588,6 +588,8 @@ It measures the translated zoom label before placing the two zoom controls and u
 Photo library's `0019-browser-export-writer.patch` routes completed file exports in the web build through the host page's
 `lightcraft:save` event when embedded and through a download only when standalone. The web app registers it in `apps/lightcraft-web/src/web.rs` and the engine uses it in
 `crates/engine/src/export/place.rs`. Native writes keep their existing staging and rename behavior.
+In that same web entry point, `0020-use-host-language.patch` gives the hosted canvas language priority over the
+browser language when choosing the library's default interface language, including zoom and import messages.
 
 ### Japanese text in hosted editors
 
