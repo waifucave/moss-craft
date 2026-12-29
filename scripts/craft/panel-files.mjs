@@ -96,7 +96,7 @@ export async function inspectFiles(page,id,row,paint) {
           try{window.walkFiles.set("returned",Uint8Array.from(atob(s),x=>x.charCodeAt(0)))}catch{}
         }
         return meta;
-      }catch(e){return {ok:false,error:String(e).slice(0,155)}}
+      }catch(e){if(String(e).includes("No response to"))throw e;return {ok:false,error:String(e).slice(0,155)}}
     },{id,name,params});
     await paint();
     const result=await page.evaluate(()=>{
@@ -140,7 +140,7 @@ export async function walkActions(page,id,row,paint,phase) {
   for(const name of ids) {
     if(!catalog.has(name)){results.push([name,"not in catalog"]);continue}
     const spec=catalog.get(name);
-    if(/^(app\.(discord|website|github|quit|artcraft|showInFolders|checkForUpdates)|help\.|sign\.|voiceover\.|renderQueue\.render|file\.(restore|backup|reveal|openRecent|clearRecent)|engine\.|review\.readAloud)/i.test(name)){
+    if(/^(app\.(artcraft|discord|website|github|quit|artcraft|showInFolders|checkForUpdates)|help\.|sign\.|voiceover\.|renderQueue\.render|file\.(restore|backup|reveal|openRecent|clearRecent)|engine\.|review\.readAloud)/i.test(name)){
       results.push([name,"outside offline walk"]);continue;
     }
     let how="command";
@@ -156,7 +156,7 @@ export async function walkActions(page,id,row,paint,phase) {
         const raw=await(a.execute?a.execute(name,{}):a.command(name,"{}"));
         const r=typeof raw==="string"?JSON.parse(raw):raw;
         return r?.ok===false?"refused":"returned";
-      }catch{return "refused"}
+      }catch(e){if(String(e).includes("No response to"))throw e;return "refused"}
     },{id,name});
     results.push([name,how,answer,spec.enabled]);
     await page.keyboard.press("Escape");

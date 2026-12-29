@@ -45,6 +45,8 @@ try {
     const theme = readFileSync(new URL("./fixtures/moss-theme-" + appearance + ".json", import.meta.url), "utf8");
     const row = { id, locale, appearance, errors: [], actions: [], states: {} };
     records.push(row);
+    page.on("filechooser",chooser=>void chooser.setFiles([]));
+    page.on("dialog",dialog=>void dialog.dismiss());
     page.on("pageerror", e => row.errors.push(e.message.slice(0, 180)));
     await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(origin+"/?webgl&control");
@@ -76,7 +78,15 @@ try {
         if (id==="lightcraft") {
           const font=await fetch("/lightcraft_zh_hans.otf");
           await mod.start(new Uint8Array(await font.arrayBuffer()));
-          window.lightcraft={command:mod.command,commands:()=>mod.command("engine.commands","{}")};
+          const command=async(name,args)=>{
+            let timer;
+            try {
+              return await Promise.race([mod.command(name,args),new Promise((_,reject)=>{
+                timer=setTimeout(()=>reject(new Error("No response to "+name)),12000);
+              })]);
+            } finally { clearTimeout(timer); }
+          };
+          window.lightcraft={command,commands:()=>command("engine.commands","{}")};
         }
         if (id==="effectcraft" && !window[id]) {
           const request=(method,params)=>mod.request(method,params);
