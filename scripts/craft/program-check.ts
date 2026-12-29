@@ -48,7 +48,9 @@ export const CALLS: Readonly<Record<string, readonly Call[]>> = {
 /** One text on a page or a picture as each program draws it, ending with it in `out.png`: the program's own calls, or another
  *  program's (Sheets draws only a PDF, so the runner's `pdftoppm` makes the picture; it is asked on Linux alone). */
 export const DRAWS: Readonly<Record<string, (text: string) => { with?: string; args: string[] }[]>> = {
-  gridcraft: (text) => [{ args: ["run", "--cmd", cmd("cell.set", { cell: "A1", input: text }), "--out", "one.xlsx"] }, { args: ["convert", "one.xlsx", "one.pdf"] },
+  gridcraft: (text) => [{ args: ["run", "--cmd", cmd("cell.set", { cell: "A1", input: text }), "--out", "one.xlsx"] },
+    // Sheets cuts a text at the edge of what is printed: a value further right leaves it room.
+    { args: ["run", "--in", "one.xlsx", "--cmd", cmd("cell.set", { cell: "F1", input: "42" }), "--out", "wide.xlsx"] }, { args: ["convert", "wide.xlsx", "one.pdf"] },
     { with: "pdftoppm", args: ["-png", "-singlefile", "-r", "144", "-W", "1100", "-H", "260", "one.pdf", "out"] }],
   wordcraft: (text) => [{ args: ["run", "--cmd", cmd("edit.pasteText", { text }), "--save", "one.docx"] }, { args: ["render", "one.docx", "out.png"] }],
   deckcraft: (text) => [{ args: ["run", "--cmd", cmd("slide.new", { layout: "titleOnly", title: text }), "--export", "out.png"] }],
