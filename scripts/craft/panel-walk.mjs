@@ -1,4 +1,5 @@
 // Exercise the staged web build as a page host. Only the editor canvas is in the pictures.
+import { inspectFiles, walkActions, pressBar } from "./panel-files.mjs";
 import { once } from "node:events";
 import { writeFileSync, createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -100,11 +101,44 @@ try {
         row.actions.push([name,result]);
         await paint();
       };
+      if(locale==="en-US"&&appearance==="light"){
+        await pressBar(page,id,row,paint,"initialBar");
+        await walkActions(page,id,row,paint,"initialActions");
+        await page.keyboard.press("Escape");
+      }
       if (id==="filmcraft") await command("file.openDemoProject");
       else if (id!=="lightcraft") await command("file.new",id==="photocraft"?{width:640,height:360,background:"white"}:{});
       if (id==="gridcraft") await command("range.setValues",{range:"A1",values:[["春の予定",3],["Notes 🌸",4]]});
       if (id==="wordcraft") await command("document.setText",{text:"春の予定 🌸   Notes"});
       if (id==="deckcraft") await command("insert.textBox",{text:"春の予定 🌸",rect:[120,160,300,60]});
+      if (id==="pdfcraft" || id==="lightcraft") {
+        await page.evaluate(id=>{
+          const open=(name,bytes)=>document.querySelector("canvas").dispatchEvent(new CustomEvent(id+":open",{detail:{name,bytes:bytes.buffer}}));
+          if(id==="lightcraft"){
+            const c=document.createElement("canvas");
+            c.width=96;c.height=64;
+            const ctx=c.getContext("2d");ctx.fillStyle="#567768";ctx.fillRect(0,0,96,64);
+            ctx.fillStyle="#f1c57b";ctx.fillRect(15,18,30,30);
+            open("写真🌸.png",Uint8Array.from(atob(c.toDataURL().split(",")[1]),x=>x.charCodeAt(0)));
+          }else{
+            let s="%PDF-1.4\n";
+            const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 380] /Resources << >> >>"];
+            const x=["0000000000 65535 f "];
+            for(const [i,o] of objects.entries()){x.push(String(s.length).padStart(10,"0")+" 00000 n ");s+=(i+1)+" 0 obj\n"+o+"\nendobj\n"}
+            const offset=s.length;
+            s+="xref\n0 4\n"+x.join("\n")+"\ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n"+offset+"\n%%EOF\n";
+            open("書類🌸.pdf",new TextEncoder().encode(s));
+          }
+        },id);
+        await paint();
+      }
+      if(locale==="ja-JP"&&id==="gridcraft")await command("app.language.japanese");
+      if(locale==="en-US"&&appearance==="light"){
+        await inspectFiles(page,id,row,paint);
+        await pressBar(page,id,row,paint,"editedBar");
+        await walkActions(page,id,row,paint,"editedActions");
+        writeFileSync(join(out,id+"-walk.json"),JSON.stringify(records,null,2));
+      }
       await page.locator("canvas").first().focus();
       for (const k of ["Control+z","Control+Shift+z","Escape"]) await key(k);
       if (locale==="en-US" && appearance==="light") {
