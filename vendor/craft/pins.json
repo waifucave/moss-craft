@@ -273,7 +273,7 @@
         "0007-japanese-page-count.patch": "d367321b84d4807e85d2ed27e6cec68b016ebba5f506bd275ca4b14e392669d7",
         "0010-program-names-out.patch": "f741edcd9b8942d9f7dd3ff71d9bc1c7e2ac590501ed5e38beee16c5a9230a52",
         "0011-program-emoji-face.patch": "0680c99b8b96f1708a1805d2ec8c9f8db68ad312bac066e80646723df3d7e268",
-        "0012-options-font-row.patch": "38c577bc83b5b846f21c227aa3ec5deca6043df65bc0e89d057006f141a7e9f6"
+        "0012-options-font-row.patch": "76f5b6a8aafd647c37213323748609aa32acd4b5759a33f0691e645595b17aa2"
       },
       "craftFonts": {
         "repo": "storytold/craft-fonts",

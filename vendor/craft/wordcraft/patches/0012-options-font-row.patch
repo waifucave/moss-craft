@@ -111,10 +111,21 @@ index d8b6c41..42f0e17 100644
              egui::Label::new(egui::RichText::new("Not on this computer, shown in a similar font").font(FontId::proportional(12.0)).color(p.muted))
                  .wrap(),
 diff --git a/crates/ui-egui/src/quiet_tests.rs b/crates/ui-egui/src/quiet_tests.rs
-index b25d0b3..f083a62 100644
+index b25d0b3..7b48896 100644
 --- a/crates/ui-egui/src/quiet_tests.rs
 +++ b/crates/ui-egui/src/quiet_tests.rs
-@@ -238,3 +238,23 @@ fn the_person_puts_a_command_of_their_own_in_the_bar() {
+@@ -33,6 +33,10 @@ impl Panel {
+ 
+     fn press(&mut self, id: &str) {
+         let pos = self.at(id).unwrap_or_else(|| panic!("{id} isn't shown")).center();
++        self.press_at(pos);
++    }
++
++    fn press_at(&mut self, pos: egui::Pos2) {
+         self.h.event(egui::Event::PointerMoved(pos));
+         self.frames(1);
+         for pressed in [true, false] {
+@@ -238,3 +242,39 @@ fn the_person_puts_a_command_of_their_own_in_the_bar() {
      p.frames(5);
      assert!(p.at("view.marks").is_none(), "it stays in the bar");
  }
@@ -137,4 +148,20 @@ index b25d0b3..f083a62 100644
 +        .join()
 +        .unwrap();
 +    }
++}
++
++#[test]
++fn the_fonts_row_lists_the_fonts_and_gives_the_words_the_one_that_is_picked() {
++    let mut p = Panel::new(1286.0);
++    p.select("quick");
++    parts::set_right(true);
++    p.frames(8);
++    let name = p.app().font_catalog().listed_families()[0].clone();
++    p.press("font");
++    assert!(p.h.query_by_label("Add Font…").is_some(), "the way to more fonts");
++    let at = p.h.get_by_label(&name).rect().center();
++    p.press_at(at);
++    let st = wordcraft_engine::cmd::format::cached_state(&p.app().session);
++    assert_eq!(st.get("font"), Some(&json!(name)));
++    assert_eq!(p.app().font_picker_settings().recent, [name]);
 +}
