@@ -644,9 +644,9 @@ The command-line programs of Sheets, Documents, Slides and Photo (`"program": tr
 Windows on x64 and Linux on x64 and arm64. MOSS's bots work with them while the editor's panel is closed.
 `scripts/craft/stage-cli.ts` puts the program beside the same licence and notice files, with the licence of every face built into
 it: Sheets has its own four faces of Carlito, two of Inter and Noto Sans JP, Documents and Slides every face of their craft-fonts manifests as the
-makers' native builds do, Photo its interface's and Noto Sans JP. `scripts/craft/program-check.ts` asks each what MOSS asks of it, and
-has each draw Japanese characters one at a time (Sheets in a PDF, on Linux), and Slides emoji: a character with no face would be the
-same empty box each time. The run keeps a picture of each as `pictures-program-<editor>`.
+makers' native builds do and Noto Emoji, Photo its interface's, Noto Sans JP and Noto Emoji. `scripts/craft/program-check.ts` asks each what MOSS asks of it, and
+has each draw Japanese characters one at a time (Sheets in a PDF, on Linux), and emoji: a character with no face would be the same
+empty box each time. Sheets leaves emoji out of a PDF, and every program leaves out one that no face has. The run keeps a picture of each as `pictures-program-<editor>`.
 Photo's is built without its graphics card renderer (`--no-default-features`), which MOSS never asks for. What changes in their sources:
 
 - `gridcraft/patches/0013-japanese-in-pdfs.patch` (`crates/pdf/src`): a PDF names no font of the reader's computer for Japanese. The
