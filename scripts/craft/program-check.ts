@@ -61,9 +61,11 @@ export const DRAWS: Readonly<Record<string, (text: string) => { with?: string; a
 
 /** Kanji, hiragana and katakana, and a space for a page with nothing on it. */
 export const JAPANESE = [..."見積春東あのカタ "];
-/** Emoji, for the programs that carry a face for them. */
+/** Emoji, for the programs that carry a face for them; Sheets leaves them out of its PDFs. */
 export const EMOJI = [..."😀🎉🚀🐱🍎 "];
-export const DRAWS_EMOJI: readonly string[] = ["deckcraft"];
+export const DRAWS_EMOJI: readonly string[] = ["wordcraft", "deckcraft", "photocraft"];
+/** A place among the emoji that holds none: no face draws it, and a program leaves it out, as it would a newer emoji. */
+export const NO_EMOJI = "\u{1FAFF}";
 /** What the picture kept of each program says. */
 export const SAMPLE = "見積書　春の予定　カタカナ　😀🎉🚀";
 
@@ -104,8 +106,16 @@ export function checkDrawing(editor: string, exe: string, log: (line: string) =>
     log(`[check] this computer's own Japanese fonts: ${own(":lang=ja")}; emoji fonts: ${own(":charset=1f600")}`);
     for (const [what, texts, must] of [["Japanese", JAPANESE, true], ["emoji", EMOJI, DRAWS_EMOJI.includes(editor)]] as const) {
       const found = same(texts);
+      // What isn't drawn is left out: the same picture for two texts, and not an empty page's, is a box.
+      const boxes = found.filter((l) => !l.endsWith("= nothing"));
+      if (boxes.length > 0 && !must) throw new Error(`${editor} draws a box for ${what} it has no face for: ${boxes.join("; ")}`);
       if (found.length > 0 && must) throw new Error(`${what} isn't drawn: ${found.join("; ")} are the same picture`);
       log(found.length > 0 ? `[check] ${editor} has no face for ${what}: ${found.join("; ")}` : `[check] ${editor} draws ${texts.filter((t) => t !== " ").join(" ")}, each its own picture`);
+    }
+    // Asked where the computer's own fonts are aside: another system may have a last resort of its own.
+    if (linux) {
+      if (pixelsOf(drawn(NO_EMOJI)) !== pixelsOf(drawn(" "))) throw new Error(`${editor} draws a box for an emoji no face has`);
+      log(`[check] ${editor} leaves out an emoji no face has`);
     }
     if (o.pictures !== undefined) {
       mkdirSync(o.pictures, { recursive: true });
