@@ -34,6 +34,29 @@ index ac58913..3e59dba 100644
  #[cfg(test)]
  mod tests {
      use super::*;
+diff --git a/crates/text/src/craft_fonts.rs b/crates/text/src/craft_fonts.rs
+index 6c2e4b2..56cd8d2 100644
+--- a/crates/text/src/craft_fonts.rs
++++ b/crates/text/src/craft_fonts.rs
+@@ -31,7 +31,8 @@ pub struct WebFont {
+     pub demand: bool,
+     /// ISO 15924 scripts the face is for (its craft-fonts manifest row), e.g. `"Hang"`.
+     pub scripts: &'static [&'static str],
+-    /// Site-relative URL, `fonts/<first 16 hex digits of the SHA-256>/<file name>`.
++    /// Site-relative URL, `fonts/<first 16 hex digits of the SHA-256>/<file name>`, or in `fonts/ui/` for a face the
++    /// interface fetches too.
+     pub url: &'static str,
+     /// Subresource Integrity value, `sha256-<base64>`; the browser rejects other bytes.
+     pub integrity: &'static str,
+@@ -161,7 +162,7 @@ mod tests {
+             let face = CRAFT_FONTS.iter().find(|f| f.family == w.family && f.style == w.style);
+             assert_eq!(face.map(|f| f.scripts), Some(w.scripts), "{} {}: the manifest's scripts", w.family, w.style);
+             let (dir, name) = w.url.strip_prefix("fonts/").and_then(|r| r.split_once('/')).unwrap();
+-            assert!(dir.len() == 16 && dir.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "{}", w.url);
++            assert!(if l.interface() { dir == "ui" } else { dir.len() == 16 && dir.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) }, "{}", w.url);
+             assert!(name.ends_with(".ttf") || name.ends_with(".otf"), "{}", w.url);
+             assert!(w.integrity.starts_with("sha256-") && w.integrity.len() == "sha256-".len() + 44, "{}", w.integrity);
+         }
 diff --git a/xtask/src/web_fonts.rs b/xtask/src/web_fonts.rs
 index f6a79f2..7146bf0 100644
 --- a/xtask/src/web_fonts.rs

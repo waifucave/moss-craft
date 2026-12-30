@@ -175,7 +175,7 @@
         "0006-moss-symbols.patch": "7cf89898eebf05467dc4ec344aba919361f7c290cd60f6d22f01ec450f5c11d4",
         "0007-quiet.patch": "1989dab9de514e3b602e80da578e62099cbc6ef80c055206f3e6cb15cf1b47da",
         "0008-stays-whole.patch": "a0b5ce030a8b7864e3d0b8fdae577f53051475d7660a7ead9efc819ebe4b3964",
-        "0009-each-font-once.patch": "5af79aafd102cf03ff0f198de9356d875538ede1155e18d8a2f5b6dae872fc11"
+        "0009-each-font-once.patch": "5aaaa4a311e2e1017ce81280d5c80a00916c3bb15cbed18ac7a379e59f662389"
       },
       "craftFonts": true
     },

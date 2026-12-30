@@ -530,7 +530,7 @@ is; before that, the clean-up took it for shadowed paper and drew stripes and wh
 The layer's own font, for pages with letters beyond Western European ones, is described (`FontDescriptor`, in
 `crates/engine/src/ocr/layer.rs`): without that macOS finds no word on such a page.
 
-Vector's page holds each font it fetches once (`vectorcraft/patches/0009-each-font-once.patch`: `crates/text/build.rs`, `build/web_fonts.rs`,
+Vector's page holds each font it fetches once (`vectorcraft/patches/0009-each-font-once.patch`: `crates/text`,
 `xtask/src/web_fonts.rs`): the documents read the interface's own files in `fonts/ui/`, where they had a second copy of each.
 Effects' page has its Japanese face once for its text and its interface (`effectcraft/patches/0005-japanese-text-face.patch`).
 
