@@ -51,7 +51,7 @@ try {
   }, { id, files });
   await page.locator("canvas[data-ready=yes]").waitFor({ timeout: 120000 }).catch(async (e) => { console.log("not ready", await page.evaluate(() => document.body.innerText.slice(0, 500))); throw e; });
   // Input makes the editors draw, and they answer on a frame.
-  await page.evaluate(() => { let n = 0; setInterval(() => document.querySelector("canvas").dispatchEvent(new PointerEvent("pointermove", { clientX: 200 + (n++ % 5), clientY: 200, bubbles: true })), 50); });
+  await page.evaluate((canvasId) => { let i = 0; setInterval(() => { i++; const c = document.getElementById(canvasId), at = { bubbles: true, clientX: 120 + (i % 9), clientY: 120 + (i % 7), buttons: 0 }; c.dispatchEvent(new PointerEvent("pointermove", { ...at, pointerType: "mouse", pointerId: 0 })); c.dispatchEvent(new MouseEvent("mousemove", at)); }, 50); }, id === "pdfcraft" ? "pdfcraft" : id + "_canvas");
   const ask = (method, params) => page.evaluate(async ({ id, method, params }) => {
     const raw = await window[id].request(method, params), r = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (r?.ok === false) throw new Error(method + ": " + r.error);
